@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gece Paneli – deneme (sahte veriler)</title>
+<style>
+  body { margin: 0; background: #07090D; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1E2430; color: #E8EAED; font: 14px system-ui, sans-serif; padding: 10px 16px; border-radius: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+</style>
+</head>
+<body>
+<!-- Bu sayfa Home Assistant olmadan paneli denemek içindir. Veriler sahtedir. -->
+<gece-paneli id="p"></gece-paneli>
+<div id="toast"></div>
+<script src="../dist/gece-paneli.js"></script>
+<script src="mock-hass.js"></script>
+<script>
+  const p = document.getElementById('p');
+  const toast = (t) => { const el = document.getElementById('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = 0; }, 1800); };
+  p.panel = { config: { power: 'sensor.ev_toplam_guc', solar_power: 'sensor.gunes_guc', grid_power: 'sensor.sebeke_guc', battery_power: 'sensor.batarya_guc', battery_soc: 'sensor.batarya_seviye', price: 2.6 } };
+  p.narrow = window.innerWidth < 870;
+  p.hass = createMockHass((h) => { p.hass = h; });
+  p.addEventListener('hass-more-info', (e) => toast('Ayrıntı penceresi: ' + e.detail.entityId));
+  p.addEventListener('hass-toggle-menu', () => toast('Home Assistant menüsü açılır'));
+</script>
+</body>
+</html>

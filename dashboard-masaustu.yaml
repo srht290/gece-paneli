@@ -1,0 +1,1091 @@
+# ════════════════════════════════════════════════════════════════════
+#  GECE PANELİ – MASAÜSTÜ (bilgisayar ve geniş ekranlar)
+# ════════════════════════════════════════════════════════════════════
+#  Telefon paneliyle aynı varlıkları kullanır; adları orada nasıl
+#  değiştirdiyseniz burada da aynı şekilde değiştirin (README.md).
+#  Gerekenler (HACS > Frontend): Mushroom, card-mod, mini-graph-card
+#  Kullanım: Ayarlar > Paneller > Panel ekle > Sıfırdan yeni panel
+#            ("Evim Masaüstü") > ⋮ > Düzenle > ⋮ > Ham yapılandırma
+#            düzenleyicisi > bu dosyanın tamamını yapıştırın.
+#  Görünüm türü "sections": geniş ekranda 3 sütun, dar ekranda
+#  kendiliğinden daha az sütun.
+# ════════════════════════════════════════════════════════════════════
+
+title: Evim Masaüstü
+views:
+  # ═════════════════════════ 1. ANA SAYFA ═════════════════════════
+  - title: Ana Sayfa
+    path: ana
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    theme: gece-paneli
+    sections:
+      # ── Sütun 1: karşılama ──
+      - type: grid
+        cards:
+          - type: custom:mushroom-template-card
+            primary: >-
+              {% set h = now().hour %}
+              {% if h < 6 %}İyi geceler{% elif h < 12 %}Günaydın{% elif h < 18 %}İyi günler{% else %}İyi akşamlar{% endif %}
+            secondary: >-
+              {% set gun = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'][now().weekday()] %}
+              {% set ay = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'][now().month - 1] %}
+              {{ now().day }} {{ ay }} {{ gun }} ·
+              {{ state_attr('weather.ev', 'temperature') | round(0) }}°
+            icon: ""
+            fill_container: true
+            grid_options:
+              columns: 12
+            card_mod:
+              style: |
+                ha-card { background: none !important; padding: 8px 4px 0 !important; }
+                .primary { font-size: 30px !important; font-weight: 800 !important; }
+                .secondary { font-size: 14px !important; }
+          - type: custom:mushroom-chips-card
+            alignment: start
+            grid_options:
+              columns: 12
+            chips:
+              - type: weather
+                entity: weather.ev
+                show_conditions: false
+                show_temperature: true
+              - type: template
+                entity: alarm_control_panel.ev_alarm
+                icon: >-
+                  {{ 'mdi:shield-check' if states(entity).startswith('armed') else 'mdi:shield-off-outline' }}
+                icon_color: >-
+                  {{ 'green' if states(entity).startswith('armed') else 'grey' }}
+                content: >-
+                  {{ 'Kurulu' if states(entity).startswith('armed') else 'Kapalı' }}
+                tap_action:
+                  action: navigate
+                  navigation_path: guvenlik
+              - type: template
+                icon: mdi:lightbulb-group
+                icon_color: >-
+                  {{ 'amber' if states.light | selectattr('state','eq','on') | list | count > 0 else 'grey' }}
+                content: >-
+                  {{ states.light | selectattr('state','eq','on') | list | count }} açık
+                tap_action:
+                  action: navigate
+                  navigation_path: isiklar
+              - type: template
+                entity: sensor.anlik_guc
+                icon: mdi:flash
+                icon_color: orange
+                content: "{{ states(entity) | round(0) }} W"
+                tap_action:
+                  action: navigate
+                  navigation_path: enerji
+          - type: custom:mushroom-template-card
+            primary: >-
+              {% set acik = states.binary_sensor
+                 | selectattr('attributes.device_class', 'defined')
+                 | selectattr('attributes.device_class', 'in', ['door','window','garage_door'])
+                 | selectattr('state', 'eq', 'on') | list | count %}
+              {% set tehlike = states.binary_sensor
+                 | selectattr('attributes.device_class', 'defined')
+                 | selectattr('attributes.device_class', 'in', ['smoke','moisture','gas','carbon_monoxide'])
+                 | selectattr('state', 'eq', 'on') | list | count %}
+              {% set kilitsiz = states.lock | selectattr('state', 'eq', 'unlocked') | list | count %}
+              {% if tehlike > 0 %}Acil durum: {{ tehlike }} sensör alarm veriyor
+              {% elif acik + kilitsiz > 0 %}Dikkat edilmesi gerekenler var
+              {% else %}Her şey yolunda{% endif %}
+            secondary: >-
+              {% set liste = states.binary_sensor
+                 | selectattr('attributes.device_class', 'defined')
+                 | selectattr('attributes.device_class', 'in', ['door','window','garage_door'])
+                 | selectattr('state', 'eq', 'on') | map(attribute='name') | list %}
+              {% set kilitsiz = states.lock | selectattr('state', 'eq', 'unlocked') | map(attribute='name') | list %}
+              {% set parca = [] %}
+              {% if liste %}{% set parca = parca + ['Açık: ' ~ liste | join(', ')] %}{% endif %}
+              {% if kilitsiz %}{% set parca = parca + ['Kilitsiz: ' ~ kilitsiz | join(', ')] %}{% endif %}
+              {{ parca | join(' · ') if parca else 'Kapılar ve pencereler kapalı, kilitler kilitli' }}
+            icon: >-
+              {% set tehlike = states.binary_sensor
+                 | selectattr('attributes.device_class', 'defined')
+                 | selectattr('attributes.device_class', 'in', ['smoke','moisture','gas','carbon_monoxide'])
+                 | selectattr('state', 'eq', 'on') | list | count %}
+              {% set dikkat = (states.binary_sensor
+                 | selectattr('attributes.device_class', 'defined')
+                 | selectattr('attributes.device_class', 'in', ['door','window','garage_door'])
+                 | selectattr('state', 'eq', 'on') | list | count)
+                 + (states.lock | selectattr('state', 'eq', 'unlocked') | list | count) %}
+              {{ 'mdi:alert-octagon' if tehlike else ('mdi:alert' if dikkat else 'mdi:check-circle') }}
+            icon_color: >-
+              {% set tehlike = states.binary_sensor
+                 | selectattr('attributes.device_class', 'defined')
+                 | selectattr('attributes.device_class', 'in', ['smoke','moisture','gas','carbon_monoxide'])
+                 | selectattr('state', 'eq', 'on') | list | count %}
+              {% set dikkat = (states.binary_sensor
+                 | selectattr('attributes.device_class', 'defined')
+                 | selectattr('attributes.device_class', 'in', ['door','window','garage_door'])
+                 | selectattr('state', 'eq', 'on') | list | count)
+                 + (states.lock | selectattr('state', 'eq', 'unlocked') | list | count) %}
+              {{ 'red' if tehlike else ('orange' if dikkat else 'green') }}
+            multiline_secondary: true
+            grid_options:
+              columns: 12
+            tap_action:
+              action: navigate
+              navigation_path: guvenlik
+          - type: heading
+            heading: Ev halkı
+            heading_style: title
+          - type: custom:mushroom-person-card
+            entity: person.kisi_1
+            icon_type: entity-picture
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-person-card
+            entity: person.kisi_2
+            icon_type: entity-picture
+            grid_options:
+              columns: 6
+          - type: heading
+            heading: Sahneler
+            heading_style: title
+          - type: custom:mushroom-template-card
+            primary: Sabah
+            icon: mdi:weather-sunset-up
+            icon_color: amber
+            layout: vertical
+            grid_options:
+              columns: 3
+            tap_action:
+              action: perform-action
+              perform_action: scene.turn_on
+              target:
+                entity_id: scene.sabah
+          - type: custom:mushroom-template-card
+            primary: Film
+            icon: mdi:movie-open
+            icon_color: purple
+            layout: vertical
+            grid_options:
+              columns: 3
+            tap_action:
+              action: perform-action
+              perform_action: scene.turn_on
+              target:
+                entity_id: scene.film
+          - type: custom:mushroom-template-card
+            primary: Gece
+            icon: mdi:weather-night
+            icon_color: indigo
+            layout: vertical
+            grid_options:
+              columns: 3
+            tap_action:
+              action: perform-action
+              perform_action: scene.turn_on
+              target:
+                entity_id: scene.gece
+          - type: custom:mushroom-template-card
+            primary: Çıkış
+            icon: mdi:exit-run
+            icon_color: red
+            layout: vertical
+            grid_options:
+              columns: 3
+            tap_action:
+              action: perform-action
+              perform_action: script.turn_on
+              target:
+                entity_id: script.evden_cikis
+              confirmation:
+                text: Işıklar kapatılıp alarm kurulsun mu?
+
+      # ── Sütun 2: hızlı kontroller ──
+      - type: grid
+        cards:
+          - type: heading
+            heading: Hızlı kontroller
+            heading_style: title
+            icon: mdi:gesture-tap
+          - type: custom:mushroom-light-card
+            entity: light.salon
+            name: Salon
+            use_light_color: true
+            show_brightness_control: true
+            grid_options:
+              columns: 12
+          - type: custom:mushroom-light-card
+            entity: light.mutfak
+            name: Mutfak
+            use_light_color: true
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-climate-card
+            entity: climate.klima_salon
+            name: Klima
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-lock-card
+            entity: lock.giris_kapisi
+            name: Kapı kilidi
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-cover-card
+            entity: cover.salon_perde
+            name: Salon perdesi
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            primary: Tümünü kapat
+            secondary: Bütün ışıklar
+            icon: mdi:power
+            icon_color: red
+            grid_options:
+              columns: 12
+            tap_action:
+              action: perform-action
+              perform_action: light.turn_off
+              target:
+                entity_id: all
+              confirmation:
+                text: Bütün ışıklar kapatılsın mı?
+
+      # ── Sütun 3: odalar ve medya ──
+      - type: grid
+        cards:
+          - type: heading
+            heading: Odalar
+            heading_style: title
+            icon: mdi:floor-plan
+          - type: custom:mushroom-template-card
+            primary: Salon
+            secondary: >-
+              {{ states('sensor.salon_sicaklik') | round(1) }}° · %{{ states('sensor.salon_nem') | round(0) }}
+            icon: mdi:sofa
+            icon_color: "{{ 'amber' if is_state('light.salon','on') else 'grey' }}"
+            badge_icon: "{{ 'mdi:lightbulb' if is_state('light.salon','on') else '' }}"
+            badge_color: amber
+            grid_options:
+              columns: 6
+            tap_action:
+              action: navigate
+              navigation_path: isiklar
+          - type: custom:mushroom-template-card
+            primary: Mutfak
+            secondary: >-
+              {{ 'Duman yok' if is_state('binary_sensor.duman_mutfak','off') else 'DUMAN!' }}
+            icon: mdi:countertop
+            icon_color: "{{ 'amber' if is_state('light.mutfak','on') else 'grey' }}"
+            badge_icon: "{{ 'mdi:fire-alert' if is_state('binary_sensor.duman_mutfak','on') else '' }}"
+            badge_color: red
+            grid_options:
+              columns: 6
+            tap_action:
+              action: navigate
+              navigation_path: isiklar
+          - type: custom:mushroom-template-card
+            primary: Yatak odası
+            secondary: "{{ states('sensor.yatak_odasi_sicaklik') | round(1) }}°"
+            icon: mdi:bed
+            icon_color: "{{ 'amber' if is_state('light.yatak_odasi','on') else 'grey' }}"
+            badge_icon: "{{ 'mdi:lightbulb' if is_state('light.yatak_odasi','on') else '' }}"
+            badge_color: amber
+            grid_options:
+              columns: 6
+            tap_action:
+              action: navigate
+              navigation_path: isiklar
+          - type: custom:mushroom-template-card
+            primary: Çalışma odası
+            secondary: "{{ 'Lamba açık' if is_state('light.calisma_odasi','on') else 'Boş' }}"
+            icon: mdi:desk
+            icon_color: "{{ 'amber' if is_state('light.calisma_odasi','on') else 'grey' }}"
+            badge_icon: "{{ 'mdi:lightbulb' if is_state('light.calisma_odasi','on') else '' }}"
+            badge_color: amber
+            grid_options:
+              columns: 6
+            tap_action:
+              action: navigate
+              navigation_path: isiklar
+          - type: heading
+            heading: Şu an çalıyor
+            heading_style: title
+            icon: mdi:play-circle
+          - type: custom:mushroom-media-player-card
+            entity: media_player.salon_tv
+            use_media_info: true
+            show_volume_level: true
+            media_controls:
+              - play_pause_on
+              - previous
+              - next
+            volume_controls:
+              - volume_set
+            grid_options:
+              columns: 12
+
+      # ── Sütun 4: hava ve enerji ──
+      - type: grid
+        cards:
+          - type: heading
+            heading: Hava durumu
+            heading_style: title
+            icon: mdi:weather-partly-cloudy
+          - type: weather-forecast
+            entity: weather.ev
+            forecast_type: daily
+            show_current: true
+            show_forecast: true
+            grid_options:
+              columns: 12
+          - type: heading
+            heading: Enerji
+            heading_style: title
+            icon: mdi:flash
+            tap_action:
+              action: navigate
+              navigation_path: enerji
+          - type: custom:mini-graph-card
+            name: Güç tüketimi (24 saat)
+            icon: mdi:flash
+            entities:
+              - entity: sensor.anlik_guc
+                color: "#FF9F43"
+            hours_to_show: 24
+            points_per_hour: 4
+            line_width: 3
+            smoothing: true
+            show:
+              fill: fade
+              labels: false
+            grid_options:
+              columns: 12
+
+  # ═════════════════════════ 2. IŞIKLAR ═════════════════════════
+  - title: Işıklar
+    path: isiklar
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    theme: gece-paneli
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Salon
+            heading_style: title
+            icon: mdi:sofa
+          - type: custom:mushroom-light-card
+            entity: light.salon
+            name: Tavan
+            use_light_color: true
+            show_brightness_control: true
+            show_color_temp_control: true
+            grid_options:
+              columns: 12
+          - type: custom:mushroom-cover-card
+            entity: cover.salon_perde
+            name: Perde
+            show_position_control: true
+            show_buttons_control: true
+            grid_options:
+              columns: 12
+          - type: custom:mushroom-entity-card
+            entity: switch.priz_tv
+            name: TV prizi
+            icon: mdi:power-socket-eu
+            icon_color: green
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-entity-card
+            entity: switch.priz_kahve
+            name: Kahve makinesi
+            icon: mdi:coffee-maker
+            icon_color: brown
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
+      - type: grid
+        cards:
+          - type: heading
+            heading: Mutfak
+            heading_style: title
+            icon: mdi:countertop
+          - type: custom:mushroom-light-card
+            entity: light.mutfak
+            name: Tavan
+            use_light_color: true
+            show_brightness_control: true
+            grid_options:
+              columns: 12
+          - type: heading
+            heading: Çalışma odası
+            heading_style: title
+            icon: mdi:desk
+          - type: custom:mushroom-light-card
+            entity: light.calisma_odasi
+            name: Masa lambası
+            use_light_color: true
+            show_brightness_control: true
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: Yatak odası
+            heading_style: title
+            icon: mdi:bed
+          - type: custom:mushroom-light-card
+            entity: light.yatak_odasi
+            name: Tavan
+            use_light_color: true
+            show_brightness_control: true
+            show_color_control: true
+            grid_options:
+              columns: 12
+          - type: custom:mushroom-cover-card
+            entity: cover.yatak_odasi_perde
+            name: Perde
+            show_position_control: true
+            show_buttons_control: true
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: Toplu kontrol
+            heading_style: title
+            icon: mdi:lightbulb-group
+          - type: custom:mushroom-template-card
+            primary: >-
+              {{ states.light | selectattr('state','eq','on') | list | count }} /
+              {{ states.light | list | count }} ışık açık
+            icon: mdi:lightbulb-on
+            icon_color: amber
+            grid_options:
+              columns: 12
+          - type: custom:mushroom-template-card
+            primary: Tümünü kapat
+            secondary: Bütün ışıklar
+            icon: mdi:power
+            icon_color: red
+            grid_options:
+              columns: 12
+            tap_action:
+              action: perform-action
+              perform_action: light.turn_off
+              target:
+                entity_id: all
+              confirmation:
+                text: Bütün ışıklar kapatılsın mı?
+
+  # ═════════════════════════ 3. İKLİM ═════════════════════════
+  - title: İklim
+    path: iklim
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    theme: gece-paneli
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Hava durumu
+            heading_style: title
+            icon: mdi:weather-partly-cloudy
+          - type: weather-forecast
+            entity: weather.ev
+            forecast_type: daily
+            show_current: true
+            show_forecast: true
+            grid_options:
+              columns: 12
+          - type: heading
+            heading: Klima
+            heading_style: title
+            icon: mdi:air-conditioner
+          - type: custom:mushroom-climate-card
+            entity: climate.klima_salon
+            name: Salon kliması
+            show_temperature_control: true
+            hvac_modes:
+              - heat
+              - cool
+              - dry
+              - "off"
+            collapsible_controls: false
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: Odalar
+            heading_style: title
+            icon: mdi:thermometer
+          - type: custom:mushroom-entity-card
+            entity: sensor.salon_sicaklik
+            name: Salon
+            icon: mdi:thermometer
+            icon_color: deep-orange
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-entity-card
+            entity: sensor.salon_nem
+            name: Salon nem
+            icon: mdi:water-percent
+            icon_color: blue
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-entity-card
+            entity: sensor.yatak_odasi_sicaklik
+            name: Yatak odası
+            icon: mdi:thermometer
+            icon_color: deep-orange
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-entity-card
+            entity: sensor.yatak_odasi_nem
+            name: Yatak odası nem
+            icon: mdi:water-percent
+            icon_color: blue
+            grid_options:
+              columns: 6
+          - type: heading
+            heading: Hava kalitesi
+            heading_style: title
+            icon: mdi:air-filter
+          - type: custom:mushroom-template-card
+            entity: sensor.salon_co2
+            primary: CO₂
+            secondary: >-
+              {% set v = states(entity) | int(0) %}
+              {{ v }} ppm · {{ 'İyi' if v < 800 else ('Orta' if v < 1200 else 'Havalandırın') }}
+            icon: mdi:molecule-co2
+            icon_color: >-
+              {% set v = states(entity) | int(0) %}
+              {{ 'green' if v < 800 else ('orange' if v < 1200 else 'red') }}
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.salon_pm25
+            primary: PM2.5
+            secondary: >-
+              {% set v = states(entity) | float(0) %}
+              {{ v | round(0) }} µg/m³ · {{ 'İyi' if v < 15 else ('Orta' if v < 35 else 'Kötü') }}
+            icon: mdi:air-filter
+            icon_color: >-
+              {% set v = states(entity) | float(0) %}
+              {{ 'green' if v < 15 else ('orange' if v < 35 else 'red') }}
+            grid_options:
+              columns: 6
+      - type: grid
+        cards:
+          - type: heading
+            heading: Sıcaklık (24 saat)
+            heading_style: title
+            icon: mdi:chart-line
+          - type: custom:mini-graph-card
+            name: Sıcaklık
+            icon: mdi:thermometer
+            hours_to_show: 24
+            points_per_hour: 2
+            line_width: 3
+            smoothing: true
+            show:
+              fill: fade
+              labels: false
+              legend: true
+            entities:
+              - entity: sensor.salon_sicaklik
+                name: Salon
+                color: "#FF7043"
+              - entity: sensor.yatak_odasi_sicaklik
+                name: Yatak odası
+                color: "#4F8CFF"
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: Nem (24 saat)
+            heading_style: title
+            icon: mdi:chart-line
+          - type: custom:mini-graph-card
+            name: Nem
+            icon: mdi:water-percent
+            hours_to_show: 24
+            points_per_hour: 2
+            line_width: 3
+            smoothing: true
+            show:
+              fill: fade
+              labels: false
+              legend: true
+            entities:
+              - entity: sensor.salon_nem
+                name: Salon
+                color: "#29B6F6"
+              - entity: sensor.yatak_odasi_nem
+                name: Yatak odası
+                color: "#AB47BC"
+            grid_options:
+              columns: 12
+
+  # ═════════════════════════ 4. GÜVENLİK ═════════════════════════
+  - title: Güvenlik
+    path: guvenlik
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    theme: gece-paneli
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Alarm
+            heading_style: title
+            icon: mdi:shield-home
+          - type: custom:mushroom-alarm-control-panel-card
+            entity: alarm_control_panel.ev_alarm
+            name: Ev alarmı
+            states:
+              - armed_home
+              - armed_away
+              - armed_night
+            grid_options:
+              columns: 12
+          - type: custom:mushroom-lock-card
+            entity: lock.giris_kapisi
+            name: Giriş kapısı kilidi
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: Kamera
+            heading_style: title
+            icon: mdi:cctv
+          - type: picture-entity
+            entity: camera.giris
+            name: Giriş
+            camera_view: live
+            show_state: false
+            grid_options:
+              columns: 12
+            card_mod:
+              style: |
+                ha-card { overflow: hidden; }
+      - type: grid
+        cards:
+          - type: heading
+            heading: Kapı ve pencereler
+            heading_style: title
+            icon: mdi:door
+          - type: custom:mushroom-template-card
+            entity: binary_sensor.giris_kapisi
+            primary: Giriş kapısı
+            secondary: "{{ 'Açık' if is_state(entity, 'on') else 'Kapalı' }}"
+            icon: "{{ 'mdi:door-open' if is_state(entity, 'on') else 'mdi:door-closed' }}"
+            icon_color: "{{ 'red' if is_state(entity, 'on') else 'green' }}"
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: binary_sensor.salon_penceresi
+            primary: Salon penceresi
+            secondary: "{{ 'Açık' if is_state(entity, 'on') else 'Kapalı' }}"
+            icon: "{{ 'mdi:window-open' if is_state(entity, 'on') else 'mdi:window-closed' }}"
+            icon_color: "{{ 'orange' if is_state(entity, 'on') else 'green' }}"
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: binary_sensor.hareket_koridor
+            primary: Koridor
+            secondary: "{{ 'Hareket var' if is_state(entity, 'on') else 'Sakin' }}"
+            icon: "{{ 'mdi:motion-sensor' if is_state(entity, 'on') else 'mdi:motion-sensor-off' }}"
+            icon_color: "{{ 'amber' if is_state(entity, 'on') else 'grey' }}"
+            grid_options:
+              columns: 6
+          - type: heading
+            heading: Duman ve su kaçağı
+            heading_style: title
+            icon: mdi:smoke-detector-variant
+          - type: custom:mushroom-template-card
+            entity: binary_sensor.duman_mutfak
+            primary: Mutfak duman
+            secondary: "{{ 'DUMAN VAR' if is_state(entity, 'on') else 'Normal' }}"
+            icon: "{{ 'mdi:fire-alert' if is_state(entity, 'on') else 'mdi:smoke-detector-variant' }}"
+            icon_color: "{{ 'red' if is_state(entity, 'on') else 'green' }}"
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: binary_sensor.su_kacagi_banyo
+            primary: Banyo su kaçağı
+            secondary: "{{ 'SU VAR' if is_state(entity, 'on') else 'Kuru' }}"
+            icon: "{{ 'mdi:water-alert' if is_state(entity, 'on') else 'mdi:water-off' }}"
+            icon_color: "{{ 'red' if is_state(entity, 'on') else 'green' }}"
+            grid_options:
+              columns: 6
+      - type: grid
+        cards:
+          - type: heading
+            heading: Son olaylar
+            heading_style: title
+            icon: mdi:history
+          - type: logbook
+            hours_to_show: 24
+            grid_options:
+              columns: 12
+            target:
+              entity_id:
+                - binary_sensor.giris_kapisi
+                - binary_sensor.salon_penceresi
+                - lock.giris_kapisi
+                - alarm_control_panel.ev_alarm
+
+  # ═════════════════════════ 5. ENERJİ ═════════════════════════
+  - title: Enerji
+    path: enerji
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    theme: gece-paneli
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Şu an
+            heading_style: title
+            icon: mdi:flash
+          - type: custom:mushroom-entity-card
+            entity: sensor.anlik_guc
+            name: Anlık güç
+            icon: mdi:flash
+            icon_color: orange
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-entity-card
+            entity: sensor.gunluk_tuketim
+            name: Bugün
+            icon: mdi:counter
+            icon_color: amber
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.gunluk_maliyet
+            primary: Bugünkü maliyet
+            secondary: "{{ states(entity) | float(0) | round(2) }} ₺"
+            icon: mdi:cash
+            icon_color: green
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.aylik_tuketim
+            primary: Bu ay
+            secondary: "{{ states(entity) | float(0) | round(0) }} kWh"
+            icon: mdi:calendar-month
+            icon_color: blue
+            grid_options:
+              columns: 6
+          # Enerji panosu kuruluysa (Ayarlar > Paneller > Enerji) çalışır
+          - type: heading
+            heading: Enerji akışı
+            heading_style: title
+            icon: mdi:transmission-tower
+          - type: energy-distribution
+            link_dashboard: true
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: Tüketim
+            heading_style: title
+            icon: mdi:chart-bar
+          - type: custom:mini-graph-card
+            name: Güç tüketimi (24 saat)
+            icon: mdi:flash
+            entities:
+              - entity: sensor.anlik_guc
+                color: "#FF9F43"
+            hours_to_show: 24
+            points_per_hour: 4
+            line_width: 3
+            smoothing: true
+            show:
+              fill: fade
+              labels: false
+            grid_options:
+              columns: 12
+          - type: statistics-graph
+            title: Son 7 gün (kWh)
+            entities:
+              - sensor.gunluk_tuketim
+            days_to_show: 7
+            period: day
+            chart_type: bar
+            stat_types:
+              - change
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: Cihazlar
+            heading_style: title
+            icon: mdi:power-plug
+          - type: custom:mushroom-entity-card
+            entity: sensor.klima_guc
+            name: Klima
+            icon: mdi:air-conditioner
+            icon_color: deep-orange
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-entity-card
+            entity: sensor.buzdolabi_guc
+            name: Buzdolabı
+            icon: mdi:fridge
+            icon_color: cyan
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-entity-card
+            entity: sensor.camasir_makinesi_guc
+            name: Çamaşır makinesi
+            icon: mdi:washing-machine
+            icon_color: blue
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-entity-card
+            entity: sensor.tv_guc
+            name: TV
+            icon: mdi:television
+            icon_color: purple
+            grid_options:
+              columns: 6
+
+  # ═════════════════════════ 6. MEDYA ═════════════════════════
+  - title: Medya
+    path: medya
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    theme: gece-paneli
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Salon TV
+            heading_style: title
+            icon: mdi:television
+          - type: media-control
+            entity: media_player.salon_tv
+            grid_options:
+              columns: 12
+          - type: custom:mushroom-media-player-card
+            entity: media_player.salon_tv
+            name: Ses ve kaynak
+            icon: mdi:volume-high
+            show_volume_level: true
+            media_controls:
+              - on_off
+            volume_controls:
+              - volume_mute
+              - volume_set
+              - volume_buttons
+            grid_options:
+              columns: 12
+      - type: grid
+        cards:
+          - type: heading
+            heading: Müzik
+            heading_style: title
+            icon: mdi:music
+          - type: custom:mushroom-media-player-card
+            entity: media_player.spotify
+            name: Spotify
+            use_media_info: true
+            show_volume_level: true
+            media_controls:
+              - play_pause_on
+              - previous
+              - next
+              - shuffle
+              - repeat
+            volume_controls:
+              - volume_set
+            grid_options:
+              columns: 12
+          - type: custom:mushroom-media-player-card
+            entity: media_player.yatak_odasi_hoparlor
+            name: Yatak odası hoparlör
+            use_media_info: true
+            media_controls:
+              - play_pause_on
+              - next
+            volume_controls:
+              - volume_set
+            grid_options:
+              columns: 12
+
+  # ═════════════════════════ 7. SİSTEM ═════════════════════════
+  - title: Sistem
+    path: sistem
+    type: sections
+    max_columns: 3
+    dense_section_placement: true
+    theme: gece-paneli
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Sağlık
+            heading_style: title
+            icon: mdi:heart-pulse
+          - type: custom:mushroom-template-card
+            primary: Düşük pil
+            secondary: >-
+              {% set ns = namespace(l=[]) %}
+              {% for s in states.sensor if s.attributes.device_class == 'battery'
+                 and s.state | is_number and s.state | float < 20 %}
+                {% set ns.l = ns.l + [s.name] %}
+              {% endfor %}
+              {{ ns.l | count ~ ' cihaz' if ns.l else 'Hepsi iyi' }}
+            icon: mdi:battery-alert-variant-outline
+            icon_color: >-
+              {% set ns = namespace(n=0) %}
+              {% for s in states.sensor if s.attributes.device_class == 'battery'
+                 and s.state | is_number and s.state | float < 20 %}
+                {% set ns.n = ns.n + 1 %}
+              {% endfor %}
+              {{ 'orange' if ns.n else 'green' }}
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            primary: Güncellemeler
+            secondary: >-
+              {% set n = states.update | selectattr('state','eq','on') | list | count %}
+              {{ n ~ ' bekliyor' if n else 'Güncel' }}
+            icon: mdi:update
+            icon_color: >-
+              {{ 'blue' if states.update | selectattr('state','eq','on') | list | count else 'green' }}
+            grid_options:
+              columns: 6
+            tap_action:
+              action: navigate
+              navigation_path: /config/updates
+          - type: custom:mushroom-template-card
+            primary: Çevrimdışı
+            secondary: >-
+              {% set n = states | selectattr('state','eq','unavailable') | list | count %}
+              {{ n ~ ' varlık' if n else 'Hepsi bağlı' }}
+            icon: mdi:lan-disconnect
+            icon_color: >-
+              {{ 'red' if states | selectattr('state','eq','unavailable') | list | count else 'green' }}
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            primary: Çalışma süresi
+            secondary: >-
+              {% set t = states('sensor.system_monitor_last_boot') %}
+              {% if t not in ['unknown','unavailable'] %}
+                {% set d = (now() - as_datetime(t)) %}
+                {{ d.days }} gün {{ (d.seconds // 3600) }} sa
+              {% else %}-{% endif %}
+            icon: mdi:timer-outline
+            icon_color: teal
+            grid_options:
+              columns: 6
+          - type: heading
+            heading: Düşük pilli cihazlar
+            heading_style: subtitle
+          - type: custom:mushroom-template-card
+            primary: >-
+              {% set ns = namespace(l=[]) %}
+              {% for s in states.sensor if s.attributes.device_class == 'battery'
+                 and s.state | is_number and s.state | float < 20 %}
+                {% set ns.l = ns.l + [s.name ~ ' (%' ~ (s.state | int) ~ ')'] %}
+              {% endfor %}
+              {{ ns.l | join(', ') if ns.l else 'Pili azalan cihaz yok' }}
+            icon: mdi:battery-low
+            icon_color: orange
+            multiline_secondary: true
+            grid_options:
+              columns: 12
+      # System Monitor entegrasyonu gerekir
+      - type: grid
+        cards:
+          - type: heading
+            heading: Sunucu
+            heading_style: title
+            icon: mdi:server
+          - type: custom:mushroom-entity-card
+            entity: sensor.system_monitor_processor_use
+            name: İşlemci
+            icon: mdi:cpu-64-bit
+            icon_color: blue
+            layout: vertical
+            grid_options:
+              columns: 4
+          - type: custom:mushroom-entity-card
+            entity: sensor.system_monitor_memory_usage
+            name: Bellek
+            icon: mdi:memory
+            icon_color: purple
+            layout: vertical
+            grid_options:
+              columns: 4
+          - type: custom:mushroom-entity-card
+            entity: sensor.system_monitor_disk_usage
+            name: Disk
+            icon: mdi:harddisk
+            icon_color: teal
+            layout: vertical
+            grid_options:
+              columns: 4
+          - type: custom:mini-graph-card
+            name: İşlemci (6 saat)
+            icon: mdi:cpu-64-bit
+            hours_to_show: 6
+            points_per_hour: 12
+            line_width: 3
+            smoothing: true
+            show:
+              fill: fade
+              labels: false
+            entities:
+              - entity: sensor.system_monitor_processor_use
+                color: "#4F8CFF"
+            grid_options:
+              columns: 12
+      # Speedtest.net entegrasyonu gerekir
+      - type: grid
+        cards:
+          - type: heading
+            heading: İnternet
+            heading_style: title
+            icon: mdi:web
+          - type: custom:mushroom-entity-card
+            entity: sensor.speedtest_download
+            name: İndirme
+            icon: mdi:download
+            icon_color: green
+            layout: vertical
+            grid_options:
+              columns: 4
+          - type: custom:mushroom-entity-card
+            entity: sensor.speedtest_upload
+            name: Yükleme
+            icon: mdi:upload
+            icon_color: blue
+            layout: vertical
+            grid_options:
+              columns: 4
+          - type: custom:mushroom-entity-card
+            entity: sensor.speedtest_ping
+            name: Ping
+            icon: mdi:timer-sand
+            icon_color: amber
+            layout: vertical
+            grid_options:
+              columns: 4

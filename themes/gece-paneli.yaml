@@ -1,0 +1,50 @@
+# Gece Paneli - koyu, modern Home Assistant teması
+# Bu dosyayı Home Assistant'ta /config/themes/ klasörüne kopyalayın.
+gece-paneli:
+  # Ana renkler
+  primary-color: "#4F8CFF"
+  accent-color: "#FF9F43"
+  primary-background-color: "#0E1116"
+  secondary-background-color: "#161A22"
+  card-background-color: "#1A1F29"
+  primary-text-color: "#E8EAED"
+  secondary-text-color: "#8A93A3"
+  disabled-text-color: "#4A5160"
+  divider-color: "rgba(255, 255, 255, 0.06)"
+  state-icon-color: "#8A93A3"
+
+  # Üst bar ve kenar menü
+  app-header-background-color: "#0E1116"
+  app-header-text-color: "#E8EAED"
+  app-header-selection-bar-color: "#4F8CFF"
+  sidebar-background-color: "#0E1116"
+  sidebar-text-color: "#8A93A3"
+  sidebar-selected-text-color: "#E8EAED"
+  sidebar-selected-icon-color: "#4F8CFF"
+
+  # Kartlar
+  ha-card-background: "#1A1F29"
+  ha-card-border-radius: "22px"
+  ha-card-border-width: "0px"
+  ha-card-box-shadow: "none"
+
+  # Açılır pencereler
+  ha-dialog-border-radius: "24px"
+  mdc-theme-surface: "#161A22"
+
+  # Mushroom kartları
+  mush-spacing: "12px"
+  mush-card-primary-font-size: "15px"
+  mush-card-secondary-font-size: "13px"
+  mush-card-primary-font-weight: "600"
+  mush-icon-border-radius: "14px"
+  mush-icon-size: "42px"
+  mush-control-border-radius: "14px"
+  mush-control-height: "42px"
+  mush-chip-background: "#1A1F29"
+  mush-chip-border-radius: "14px"
+  mush-chip-height: "38px"
+  mush-chip-spacing: "8px"
+  mush-title-font-size: "20px"
+  mush-title-font-weight: "700"
+  mush-title-padding: "20px 4px 4px"
