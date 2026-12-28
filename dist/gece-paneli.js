@@ -7,7 +7,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2.0.0';
+  const VERSION = '2.1.0';
 
   // ───────────────────────── yardımcılar ─────────────────────────
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -553,7 +553,8 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       super();
       this.attachShadow({ mode: 'open' });
       this._config = {};
-      this._page = null;   // null: açılışta son seçilen oda (yoksa salon / ilk oda)
+      this._page = null;   // seçili oda ('oda:<alan>'); null: açılışta son seçilen oda (yoksa salon / ilk oda)
+      this._sec = 'genel'; // seçili sekme (Genel, Işıklar, İklim…): seçili odaya göre çalışır
       this._lastRoom = (() => { try { return localStorage.getItem('gece-paneli-oda'); } catch (e) { return null; } })();
       this._cache = {};
       this._layout = '';
@@ -997,7 +998,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         case 'todo-clear': this._call('todo', 'remove_completed_items', { entity_id: d.todo }); return;
         case 'room-go': this._swipe(Number(v)); return;
         case 'nav':
-          this._page = v;
+          if (v.startsWith('oda:')) this._page = v; else this._sec = v;
           if (v.startsWith('oda:')) { this._lastRoom = v.slice(4); try { localStorage.setItem('gece-paneli-oda', this._lastRoom); } catch (x) { /* */ } }
           this._render(); this._toTop(); break;
         case 'menu': this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })); break;
@@ -1235,7 +1236,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       const R = {};
       const page = this._curPage(d);
       R.top = this._top(d);
-      const lay = page.startsWith('oda:') ? this._p_oda(d, page.slice(4)) : this['_p_' + page](d);
+      const lay = page.startsWith('oda:') ? this._p_oda(d, page.slice(4), this._sec || 'genel') : this['_p_' + page](d);
       for (const k in lay.regions) R[k] = lay.regions[k];
       if (lay.html !== this._layout) { this._main.innerHTML = lay.html; this._layout = lay.html; for (const k in this._cache) if (k !== 'top') delete this._cache[k]; }
       for (const k in R) {
@@ -1374,7 +1375,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       const upd = d.updates.filter((i) => S[i].state === 'on').length;
       const warn = lowBat + upd;
       const net = d.internet && S[d.internet];
-      const nav = NAV.map(([k, label, c]) => `<button data-a="nav" data-v="${k}" class="${this._page === k ? 'on' : ''}" style="--c:${c};--g:${rgba(c, 0.25)};--b:${rgba(c, 0.2)}">${label}</button>`).join('');
+      const nav = NAV.map(([k, label, c]) => `<button data-a="nav" data-v="${k}" class="${(this._sec || 'genel') === k ? 'on' : ''}" style="--c:${c};--g:${rgba(c, 0.25)};--b:${rgba(c, 0.2)}">${label}</button>`).join('');
       return `<header class="top">
         <div class="brand">
           ${this._narrow ? `<button class="sq" data-a="menu" aria-label="Menü">${svg(I.menu, 'var(--tx2)', 20)}</button>` : `<span class="sq">${svg(I.home, 'var(--acc)', 20, 2.2)}</span>`}
@@ -1393,11 +1394,12 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
     }
 
     // ───────────── odalar ─────────────
+    // Oda varsa sayfa her zaman seçili odadır; sekme (this._sec) o odanın içeriğini süzer
     _curPage(d) {
       const p = this._page;
       const hasRoom = (id) => d.rooms.some((r) => r.id === id);
+      if (!d.rooms.length) return NAV.some((n) => n[0] === this._sec) ? this._sec : 'genel';
       if (p && p.startsWith('oda:') && hasRoom(p.slice(4))) return p;
-      if (p && NAV.some((n) => n[0] === p)) return p;
       // açılış: son seçilen oda, yoksa ilk oda (salon önce sıralanır)
       const id = hasRoom(this._lastRoom) ? this._lastRoom : d.rooms[0] && d.rooms[0].id;
       if (id) { this._page = 'oda:' + id; return this._page; }
@@ -1426,7 +1428,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       }).join('');
       return `<div class="rbar" role="tablist" aria-label="Odalar"><div class="in">${tabs}</div></div>`;
     }
-    _p_oda(d, id) {
+    _p_oda(d, id, sec) {
       const S = d.S, r = d.rooms.find((x) => x.id === id);
       const c = this._acc || ROOM_C[d.rooms.indexOf(r) % ROOM_C.length];
       const t = this._roomTemp(d, r);
@@ -1455,6 +1457,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         ${r.lights.length ? `<button class="rbtn" data-a="room" data-id="${esc(r.id)}">${svg(I.power, 'var(--amb)', 18)}${lightsOn ? 'Işıkları kapat' : 'Işıkları aç'}</button>` : ''}</div>`;
       const apps = d.appliances.filter((a) => a.area === r.id);
       const vacs = d.vacuums.filter((v) => d.areaOf(v) === r.id);
+      if (sec && sec !== 'genel') return this._p_odaSec(d, r, sec, head, { t, hum, devs, apps, vacs });
       const cards = [];
       cards.push(['rcl', this._cRoomClim(d, r, t, hum)]);
       cards.push(['rtn', this._cRoutines(d)]);
@@ -1474,6 +1477,37 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         if (cols.every((c) => c.length)) lay = this._grid(cols);
       }
       if (!lay) lay = this._flow('oda-' + id, cards);
+      lay.regions.rhead = head;
+      lay.html = '<div data-r="rhead" style="display:contents"></div>' + lay.html;
+      return lay;
+    }
+    // Seçili odanın Işıklar / İklim / Güvenlik / Enerji / Medya / Sistem sekmesi
+    _p_odaSec(d, r, sec, head, x) {
+      const S = d.S, inR = (i) => d.areaOf(i) === r.id;
+      let cards = [];
+      if (sec === 'isiklar') {
+        cards = [['ar-isik', this._cArea(d, 'Işıklar', r.lights, r.switches)], ['cov', r.covers.length ? this._cCovers(d, 99, r.covers) : '']];
+      } else if (sec === 'iklim') {
+        cards = r.all.filter((i) => i.startsWith('climate.')).map((i) => ['cl-' + i, this._cClimate(d, i)]);
+        cards.push(['rcl', this._cRoomClim(d, r, x.t, x.hum, cards.length > 0)]);
+        cards.push(['sens', this._cClimSensors(d, r)]);
+        cards.push(['rdev', this._cRoomDevices(d, x.devs.filter((o) => /^(fan|humidifier|water_heater|valve)\./.test(o.id) || (o.id.startsWith('binary_sensor.') && /^(window|door|opening)$/.test(S[o.id].attributes.device_class))))]);
+      } else if (sec === 'guvenlik') {
+        cards = [['sec', this._cSecurity(d, 99, d.secSensors.filter(inR), r.name)]];
+        d.cameras.filter(inR).forEach((c) => cards.push(['cm-' + c, this._cCamSingle(d, c)]));
+      } else if (sec === 'enerji') {
+        cards = [['dev', this._cDevices(d, 99, inR, r.name)], ['app', this._cAppliances(d, x.apps, x.vacs, r.name)]];
+      } else if (sec === 'medya') {
+        cards = d.players.filter((p) => inR(p) && S[p] && S[p].state !== 'unavailable').map((p) => ['mp-' + p, this._cPlayer(d, p)]);
+      } else if (sec === 'sistem') {
+        cards = [['health', this._cHealth(d, inR, r.name)], ['unav', this._cUnavailable(d, inR)], ['bat', this._cBatteries(d, inR)], ['upd', this._cUpdates(d)], ['net', this._cNet(d)]];
+      }
+      let lay;
+      if (cards.some((c) => c[1])) lay = this._flow('oda-' + r.id + '-' + sec, cards);
+      else {
+        const what = { isiklar: 'ışık veya priz', iklim: 'termostat ya da sıcaklık/nem sensörü', guvenlik: 'kapı, pencere, kilit, duman/su sensörü veya kamera', enerji: 'güç ölçen cihaz veya ev aleti', medya: 'hoparlör veya TV' }[sec] || 'cihaz';
+        lay = { html: `<div class="card"><div class="empty">${esc(r.name)} odasında ${what} bulunamadı. Cihazı bu odaya atamak için Home Assistant'ta cihazı açıp <b>Alan</b> olarak ${esc(r.name)} seçin.</div></div>`, regions: {} };
+      }
       lay.regions.rhead = head;
       lay.html = '<div data-r="rhead" style="display:contents"></div>' + lay.html;
       return lay;
@@ -1568,19 +1602,19 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       const restL = d.lights.filter((i) => !assigned.has(i)), restS = d.switches.filter((i) => !assigned.has(i) && S[i]);
       if (restL.length || restS.length) cards.push(['ar-diger', this._cArea(d, 'Diğer', restL, restS)]);
       cards.push(['cov', this._cCovers(d, 99)]);
-      return this._flow(this._page, cards);
+      return this._flow('p-' + (this._sec || 'genel'), cards);
     }
     _p_iklim(d) {
       const cards = [['clock', this._cClock(d, false)]];
       d.climates.forEach((c) => cards.push(['cl-' + c, this._cClimate(d, c)]));
       cards.push(['rooms', this._cRooms(d)]);
       cards.push(['sens', this._cClimSensors(d)]);
-      return this._flow(this._page, cards);
+      return this._flow('p-' + (this._sec || 'genel'), cards);
     }
     _p_guvenlik(d) {
       const cards = [['sec', this._cSecurity(d, 99)]];
       d.cameras.forEach((c) => cards.push(['cm-' + c, this._cCamSingle(d, c)]));
-      return this._flow(this._page, cards);
+      return this._flow('p-' + (this._sec || 'genel'), cards);
     }
     _p_enerji(d) {
       const fl = this._flowData(d);
@@ -1766,12 +1800,13 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         }).join('')}</div></div>`;
     }
 
-    _cClimSensors(d) {
+    _cClimSensors(d, room) {
       const S = d.S;
       const inRoom = new Set(d.rooms.flatMap((r) => [r.temp, r.hum]).filter(Boolean));
-      const list = d.dom('sensor').filter((i) => ['temperature', 'humidity', 'pm25', 'carbon_dioxide', 'pressure', 'illuminance', 'aqi', 'volatile_organic_compounds'].includes(d.dc(i)) && isNum(S[i].state) && !inRoom.has(i));
+      const list = d.dom('sensor').filter((i) => ['temperature', 'humidity', 'pm25', 'carbon_dioxide', 'pressure', 'illuminance', 'aqi', 'volatile_organic_compounds'].includes(d.dc(i)) && isNum(S[i].state)
+        && (room ? d.areaOf(i) === room.id && i !== room.temp && i !== room.hum : !inRoom.has(i)));
       if (!list.length) return '';
-      return `<div class="card"><div class="lbl"><span>Diğer sensörler</span><span>${list.length}</span></div><div class="list">${list.slice(0, 20).map((i) => {
+      return `<div class="card"><div class="lbl"><span>${room ? 'Sensörler' : 'Diğer sensörler'}</span><span>${list.length}</span></div><div class="list">${list.slice(0, 20).map((i) => {
         const s = S[i];
         const icon = d.dc(i) === 'humidity' ? I.drop : d.dc(i) === 'temperature' ? I.therm : I.wind;
         return `<button class="li" data-a="more" data-id="${i}">${svg(icon, 'var(--sub)', 16)}<span class="n">${esc(s.attributes.friendly_name || i)}</span><span class="v">${fN(s.state, 1)} ${esc(s.attributes.unit_of_measurement || '')}</span></button>`;
@@ -1822,13 +1857,13 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         <svg width="100%" height="250" viewBox="0 0 320 250" role="img" aria-label="Enerji akışı">${lines.join('')}${nodes.join('')}</svg></div>`;
     }
 
-    _cDevices(d, limit) {
+    _cDevices(d, limit, f, roomName) {
       const S = d.S;
-      const list = d.power.filter((i) => i !== d.mainPower).map((i) => [i, d.toW(i)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
+      const list = d.power.filter((i) => (f ? f(i) : i !== d.mainPower)).map((i) => [i, d.toW(i)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
       if (!list.length) return '';
       const max = list[0][1];
       const cols = ['#FF8A3D', '#FFC107', '#26C6DA', '#B388FF', '#4F8CFF', '#2EE59D'];
-      return `<div class="card"><div class="lbl"><span>En çok tüketenler</span><span>${list.length} cihaz</span></div>
+      return `<div class="card"><div class="lbl"><span>${roomName ? 'Anlık tüketim' : 'En çok tüketenler'}</span><span>${roomName ? this._w(list.reduce((a, x) => a + x[1], 0)) + ' toplam' : list.length + ' cihaz'}</span></div>
         ${list.slice(0, limit).map(([i, w], n) => `<button class="devrow" data-a="more" data-id="${i}"><span class="h"><span>${esc(S[i].attributes.friendly_name || i)}</span><b class="num" style="font-size:16px">${this._w(w)}</b></span>
           <span class="bar"><span style="left:0;width:${(w / max * 100).toFixed(1)}%;background:${cols[n % cols.length]};box-shadow:0 0 8px ${rgba(cols[n % cols.length], 0.5)}"></span></span></button>`).join('')}</div>`;
     }
@@ -1929,9 +1964,9 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         return { id: i, name: s.attributes.friendly_name || i, txt, lvl, lock: dom === 'lock' };
       }).sort((a, b) => b.lvl - a.lvl || String(a.name).localeCompare(String(b.name), 'tr'));
     }
-    _cSecurity(d, limit) {
+    _cSecurity(d, limit, only, roomName) {
       const S = d.S;
-      const items = this._secItems(d);
+      const items = this._secItems(d).filter((x) => !only || only.includes(x.id));
       const al = d.alarm && S[d.alarm];
       if (!al && !items.length) return '';
       const alarmLvl = items.some((x) => x.lvl === 3), warnN = items.filter((x) => x.lvl === 2).length;
@@ -1958,7 +1993,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       }
       const shown = items.slice(0, limit);
       const ledC = (l) => l === 3 ? '#FF5252' : l === 2 ? '#FF9F43' : l === 1 ? '#2EE59D' : 'var(--faint)';
-      return `<div class="card" style="gap:14px"><div class="lbl"><span>Güvenlik</span><span>${items.length ? items.length + ' sensör' : ''}</span></div>${head}
+      return `<div class="card" style="gap:14px"><div class="lbl"><span>${roomName ? 'Güvenlik · ' + esc(roomName) : 'Güvenlik'}</span><span>${items.length ? items.length + ' sensör' : ''}</span></div>${head}
         ${shown.length ? `<div class="list">${shown.map((x) => `<button class="li" data-a="${x.lock ? 'lock' : 'more'}" data-id="${x.id}" ${x.lock ? `aria-label="${esc(x.name)}: ${x.txt === 'Kilitli' ? 'kilidi aç' : 'kilitle'}"` : ''}>
           <span class="led" style="width:9px;height:9px;background:${ledC(x.lvl)};box-shadow:0 0 8px ${ledC(x.lvl)}"></span>
           ${x.lock ? svg(x.txt === 'Kilitli' ? I.lock : I.unlock, 'var(--sub)', 15) : ''}<span class="n">${esc(x.name)}</span>
@@ -2119,7 +2154,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
     }
 
     // ───────────── oda iklimi (kompakt + 24 saat grafiği) ─────────────
-    _cRoomClim(d, r, t, hum) {
+    _cRoomClim(d, r, t, hum, noModes) {
       const S = d.S, cl = r.clim && S[r.clim];
       if (t == null && hum == null && !cl) return '';
       const at = cl ? cl.attributes : {};
@@ -2131,7 +2166,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       const src = r.temp || r.clim;
       const pts = this._hist(src, r.temp ? null : 'current_temperature');
       const ch = pts && pts.length ? this._chart('rc' + src, pts, t, cl && cl.state !== 'off' ? col : '#FF7043', target) : null;
-      const modes = cl ? (at.hvac_modes || []).filter((m) => HVAC[m]).slice(0, 5) : [];
+      const modes = cl && !noModes ? (at.hvac_modes || []).filter((m) => HVAC[m]).slice(0, 5) : [];
       const title = cl ? (at.friendly_name || r.clim) : 'Sıcaklık';
       return `<div class="card" style="gap:10px">
         <div class="lbl"><button data-a="more" data-id="${src}" style="letter-spacing:.14em;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(('İklim · ' + title).toLocaleUpperCase('tr'))}</button><span style="color:${col}">${esc(action)}</span></div>
@@ -2541,15 +2576,16 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       </div></div>`;
     }
 
-    _cHealth(d) {
-      const S = d.S;
-      const unav = d.ids.filter((i) => S[i].state === 'unavailable').length;
+    _cHealth(d, f, roomName) {
+      const S = d.S, ok = f || (() => true);
+      const ents = d.ids.filter(ok);
+      const unav = ents.filter((i) => S[i].state === 'unavailable').length;
       const upd = d.updates.filter((i) => S[i].state === 'on').length;
-      const low = d.batteries.filter((i) => Number(S[i].state) < 20).length + d.batLow.filter((i) => S[i].state === 'on').length;
+      const low = d.batteries.filter(ok).filter((i) => Number(S[i].state) < 20).length + d.batLow.filter(ok).filter((i) => S[i].state === 'on').length;
       const tile = (label, val, icon, c) => `<div class="stat"><span style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub)">${label}${svg(icon, c, 16, 2.2)}</span><span class="num" style="font-size:22px">${val}</span></div>`;
       const ver = this._hass.config && this._hass.config.version;
-      return `<div class="card"><div class="lbl"><span>Sistem sağlığı</span><span>${ver ? 'HA ' + esc(ver) : ''}</span></div><div class="stats">
-        ${tile('Varlık', d.ids.length, I.home, '#4F8CFF')}${tile('Bağlantısız', unav, I.offline, unav ? '#FFB020' : '#2EE59D')}
+      return `<div class="card"><div class="lbl"><span>${roomName ? 'Sistem · ' + esc(roomName) : 'Sistem sağlığı'}</span><span>${ver ? 'HA ' + esc(ver) : ''}</span></div><div class="stats">
+        ${tile('Varlık', ents.length, I.home, '#4F8CFF')}${tile('Bağlantısız', unav, I.offline, unav ? '#FFB020' : '#2EE59D')}
         ${tile('Güncelleme', upd, I.update, upd ? '#4F8CFF' : '#2EE59D')}${tile('Düşük pil', low, I.batteryLow, low ? '#FF9F43' : '#2EE59D')}</div></div>`;
     }
     _cUpdates(d) {
@@ -2558,18 +2594,18 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       return `<div class="card"><div class="lbl"><span>Güncellemeler</span><span>${u.length ? u.length + ' bekliyor' : 'Güncel'}</span></div>
         ${u.length ? `<div class="list">${u.map((i) => `<button class="li" data-a="more" data-id="${i}">${svg(I.update, '#4F8CFF', 16)}<span class="n">${esc(S[i].attributes.title || S[i].attributes.friendly_name || i)}</span><span class="v">${esc(S[i].attributes.installed_version || '')} → ${esc(S[i].attributes.latest_version || '')}</span></button>`).join('')}</div>` : '<div class="empty">Her şey güncel.</div>'}</div>`;
     }
-    _cBatteries(d) {
+    _cBatteries(d, f) {
       const S = d.S;
-      const b = d.batteries.map((i) => [i, Number(S[i].state)]).sort((x, y) => x[1] - y[1]);
+      const b = d.batteries.filter(f || (() => true)).map((i) => [i, Number(S[i].state)]).sort((x, y) => x[1] - y[1]);
       if (!b.length) return '';
       return `<div class="card"><div class="lbl"><span>Piller</span><span>${b.length} cihaz</span></div>${b.slice(0, 12).map(([i, v]) => {
         const c = v < 15 ? '#FF5252' : v < 30 ? '#FF9F43' : '#2EE59D';
         return `<button class="devrow" data-a="more" data-id="${i}"><span class="h"><span>${esc(S[i].attributes.friendly_name || i)}</span><b style="color:${c}">%${Math.round(v)}</b></span><span class="bar"><span style="left:0;width:${clamp(v, 2, 100)}%;background:${c}"></span></span></button>`;
       }).join('')}</div>`;
     }
-    _cUnavailable(d) {
+    _cUnavailable(d, f) {
       const S = d.S;
-      const u = d.ids.filter((i) => S[i].state === 'unavailable');
+      const u = d.ids.filter(f || (() => true)).filter((i) => S[i].state === 'unavailable');
       return `<div class="card"><div class="lbl"><span>Bağlantısız varlıklar</span><span>${u.length}</span></div>
         ${u.length ? `<div class="list">${u.slice(0, 15).map((i) => `<button class="li" data-a="more" data-id="${i}"><span class="led" style="background:var(--faint)"></span><span class="n">${esc(S[i].attributes.friendly_name || i)}</span><span class="v">${ago(S[i].last_changed)}</span></button>`).join('')}</div>` : '<div class="empty">Bütün cihazlar bağlı.</div>'}</div>`;
     }

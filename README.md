@@ -29,7 +29,7 @@ Home Assistant'ın içinde çalışan, koyu renkli tam ekran bir panel. Bilgisay
 
 | Paneldeki bölüm | Home Assistant'ta nereden geliyor |
 |---|---|
-| **Oda menüsü** (üst bar) | **Alanlar**. Her oda ikonuyla üst barda durur; dokununca o odanın termostatı, ışıkları, perdeleri, cihazları, kamerası ve hoparlörü açılır. Panel açılınca en son seçilen oda (ilk seferde Salon) gelir. Sıra: Salon, Mutfak, Banyo, Yatak odası, sonra diğerleri. |
+| **Oda menüsü** (üst bar) | **Alanlar**. Her oda ikonuyla üst barda durur; dokununca o odanın termostatı, ışıkları, perdeleri, cihazları, kamerası ve hoparlörü açılır. Alttaki **Genel, Işıklar, İklim, Güvenlik, Enerji, Medya, Sistem** sekmeleri seçili odaya göre çalışır: Mutfak seçiliyken Işıklar'a basınca mutfağın ışıkları gelir, sonra Salon'a dokununca salonunkiler. Alarm, güncellemeler ve internet ev genelindedir. Panel açılınca en son seçilen oda (ilk seferde Salon) gelir. Sıra: Salon, Mutfak, Banyo, Yatak odası, sonra diğerleri. |
 | **Oda sahneleri** | Alanı o oda olan ya da adında oda adı geçen `scene.` varlıkları (ör. "Salon Film"). Oda başlığında düğme olarak çıkar; en son çalıştırılan yanar. |
 | **Senaryolar** | Evden çıkıyorum, Eve geldim, İyi geceler, Film modu. Adı buna benzeyen bir `script.` ya da `scene.` varsa onu çalıştırır (ör. "İyi geceler" betiği). Yoksa hazır davranışı uygular: ışıkları kapatır, müziği durdurur, alarmı kurar, kapıları kilitler. Alarm kuran hazır senaryolar önce onay ister. |
 | **24 saatlik sıcaklık grafiği** | Odanın sıcaklık sensörünün (yoksa termostatın) son 24 saati; Home Assistant'ın kayıt geçmişinden |
@@ -55,6 +55,8 @@ Home Assistant'ın içinde çalışan, koyu renkli tam ekran bir panel. Bilgisay
 | **Enerji** | Enerji panosu ayarlarından bugünkü üretim/tüketim/maliyet; güç sensörlerinden anlık tüketim |
 | **Sistem** | Bağlantısız cihazlar, bekleyen güncellemeler, pil seviyeleri |
 
+> **Not (2.1.0):** Panel artık her zaman seçili odayı gösterir. Ev geneli kartlar (saatlik hava, takvim, alışveriş listesi, haftalık enerji, saat) yalnızca Home Assistant'ta hiç alan tanımlı değilse Genel sayfada görünür. Saatlik yağmur uyarısı ve sıradaki takvim etkinliği ekran koruyucuda gösterilir.
+
 Gizlediğiniz varlıklar ve tanılama varlıkları ana ekranlarda gösterilmez. Odalar boş görünüyorsa cihazlarınızı alanlara atamanız yeterli: **Ayarlar > Cihazlar ve hizmetler > cihaz > Alan**.
 
 ## Kurulum (5 dakika)
@@ -70,7 +72,7 @@ Gizlediğiniz varlıklar ve tanılama varlıkları ana ekranlarda gösterilmez. 
 3. Listede **Gece Paneli**'ni bulun ve **İndir**'e basın.
 4. `configuration.yaml` dosyasına aşağıdaki bloğu ekleyin. Bu yolda `module_url` şöyle olmalı:
    ```yaml
-   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=2.0.0
+   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=2.1.0
    ```
 5. Home Assistant'ı yeniden başlatın.
 
@@ -96,7 +98,7 @@ panel_custom:
     url_path: gece-paneli
     sidebar_title: Gece Paneli
     sidebar_icon: mdi:view-dashboard-variant
-    module_url: /local/gece-paneli/gece-paneli.js?v=2.0.0
+    module_url: /local/gece-paneli/gece-paneli.js?v=2.1.0
     config:
       price: 2.6          # isteğe bağlı: kWh fiyatı (₺), maliyet hesabı için
 ```
@@ -190,7 +192,7 @@ Panel kendi genişliğini ölçer ve düzenini ona göre kurar:
 
 ## Güncelleme
 
-Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.0.0` sayısını değiştirin (ör. `?v=2.0.1`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
+Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.1.0` sayısını değiştirin (ör. `?v=2.1.1`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
 
 ## Home Assistant olmadan denemek
 
