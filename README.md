@@ -41,7 +41,7 @@ Home Assistant'ın içinde çalışan, koyu renkli tam ekran bir panel. Bilgisay
 | **Haftalık enerji** | Enerji panosunun günlük toplamları; son 7 gün çubuk grafik, geçen haftayla karşılaştırma |
 | **İnternet hızı** | Speedtest.net entegrasyonu; üst barda 24 saatlik mini grafik, Sistem sayfasında indirme/yükleme/ping |
 | **Kapı zili penceresi** | `event.` (zil türü) ya da adında zil/doorbell geçen sensör. Çalınca kapı kamerası tam ekran açılır: kapıyı aç, büyüt, 30 dk sessize al. 60 saniye sonra kendi kapanır. |
-| **Acil durum ekranı** | Su kaçağı, duman, gaz, karbonmonoksit sensörleri ya da çalan alarm. Kırmızı tam ekran uyarı ve ne yapılacağı. **Tablet siren sesi çalar ve Türkçe sesli uyarı verir** (ör. "Dikkat! Su kaçağı. Banyo"), her 10 saniyede bir tekrarlar; evdeki `siren.*` cihazları da otomatik çalar. "Sesi sustur", (su vanası varsa) "Vanayı kapat" ve "Gördüm" düğmeleri. |
+| **Acil durum ekranı** | Su kaçağı, duman, gaz, karbonmonoksit sensörleri ya da çalan alarm. Kırmızı tam ekran uyarı ve ne yapılacağı. **Tablet, ekrandaki düğmeye basılana kadar kesintisiz siren çalar**; evdeki `siren.*` cihazları da otomatik çalar. "Sesi sustur", (su vanası varsa) "Vanayı kapat" ve "Gördüm" düğmeleri. |
 | **Oda kutuları** | **Alanlar** (Ayarlar > Alanlar ve bölgeler). Her alanın sıcaklık sensörü, nemi ve ışıkları otomatik eşleşir. Kutuya dokunmak o odanın ışıklarını açar/kapatır. |
 | **Saat ve hava durumu** | İlk `weather.` varlığı; 5 günlük tahmin |
 | **Güneş yayı** | `sun.sun` (Home Assistant'ta hazır gelir) |
@@ -72,7 +72,7 @@ Gizlediğiniz varlıklar ve tanılama varlıkları ana ekranlarda gösterilmez. 
 3. Listede **Gece Paneli**'ni bulun ve **İndir**'e basın.
 4. `configuration.yaml` dosyasına aşağıdaki bloğu ekleyin. Bu yolda `module_url` şöyle olmalı:
    ```yaml
-   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=2.3.0
+   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=2.3.1
    ```
 5. Home Assistant'ı yeniden başlatın.
 
@@ -98,7 +98,7 @@ panel_custom:
     url_path: gece-paneli
     sidebar_title: Gece Paneli
     sidebar_icon: mdi:view-dashboard-variant
-    module_url: /local/gece-paneli/gece-paneli.js?v=2.3.0
+    module_url: /local/gece-paneli/gece-paneli.js?v=2.3.1
     config:
       price: 2.6          # isteğe bağlı: kWh fiyatı (₺), maliyet hesabı için
 ```
@@ -193,7 +193,7 @@ Panel kendi genişliğini ölçer ve düzenini ona göre kurar:
 
 ## Güncelleme
 
-Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.3.0` sayısını değiştirin (ör. `?v=2.2.1`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
+Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.3.1` sayısını değiştirin (ör. `?v=2.2.1`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
 
 ## Home Assistant olmadan denemek
 
@@ -209,6 +209,6 @@ Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.3.0`
 | Enerji kartında bugünkü değerler yok | Ayarlar > Paneller > Enerji'yi yapılandırın |
 | Grafikler boş | Sensörün geçmişi kaydediliyor olmalı (recorder). Yeni eklenen sensörlerde grafik birkaç saat sonra dolar. |
 | Kapı zili penceresi açılmıyor | Ayarlar > Uyarılar'da zil bulunmuş mu bakın; bulunmadıysa `doorbell: event.xxx` yazın |
-| Acil durumda tabletten ses gelmiyor | Tarayıcılar sesi ancak sayfaya bir kez dokunulduktan sonra açar: panel açıldıktan sonra ekrana bir kez dokunun. Fully Kiosk kullanıyorsanız "Autoplay Audio" ayarını açın. Tabletin sesi açık olmalı; Ayarlar > Uyarılar > "Alarm sesini dene" ile kontrol edin. Sesli uyarı için tablette Türkçe metin okuma (TTS) sesi yüklü olmalı. |
+| Acil durumda tabletten ses gelmiyor | Tarayıcılar sesi ancak sayfaya bir kez dokunulduktan sonra açar: panel açıldıktan sonra ekrana bir kez dokunun. Fully Kiosk kullanıyorsanız "Autoplay Audio" ayarını açın. Tabletin sesi açık olmalı; Ayarlar > Uyarılar > "Alarm sesini dene" ile kontrol edin. |
 | Ekran koruyucu açılmıyor | Ayarlar > Ekran'dan süre seçin (varsayılan kapalı). Ayarlar her cihazda ayrıdır. |
 | Kamera siyah | Kamerayı Home Assistant'ın kendi kartında deneyin. Akış ağır geliyorsa `camera_stream: false` |

@@ -7,7 +7,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2.3.0';
+  const VERSION = '2.3.1';
 
   // ───────────────────────── yardımcılar ─────────────────────────
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -729,7 +729,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       if (this._hass && !this._sub) this._subscribe();
     }
     disconnectedCallback() {
-      this._snd(null);
+      this._snd(false);
       clearInterval(this._clock); this._clock = null;
       clearInterval(this._eTimer); this._eTimer = null;
       if (this._sub) { this._sub.then((u) => u && u()).catch(() => {}); this._sub = null; }
@@ -748,7 +748,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       this._ov = this.shadowRoot.getElementById('ov');
       const sr = this.shadowRoot;
       sr.addEventListener('click', (e) => this._onClick(e));
-      sr.addEventListener('pointerdown', (e) => { this._lastAct = Date.now(); this._audio(); this._onDown(e); });
+      sr.addEventListener('pointerdown', (e) => { this._lastAct = Date.now(); this._audio(); if (this._sndOn && !this._sir) this._siren(true); this._onDown(e); });
       sr.addEventListener('pointermove', (e) => this._onMove(e));
       sr.addEventListener('pointerup', (e) => this._onUp(e));
       sr.addEventListener('pointercancel', () => { this._drag = null; this._lpClear(); });
@@ -1011,10 +1011,10 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         case 'noop': return;
         case 'bell-mute': this._bell = null; this._bellMute = Date.now() + 30 * 60000; this._toast('Kapı zili 30 dakika sessiz'); this._render(); return;
         case 'bell-open': this._bell = null; this._render(); if (d.bellLock) this._lock(d.bellLock); return;
-        case 'em-ack': this._emAck = v; this._snd(null); this._render(); return;
-        case 'snd-test': this._sirenOnce('Bu bir deneme. Acil durumda tablet böyle uyarır.'); return;
+        case 'em-ack': this._emAck = v; this._snd(false); this._render(); return;
+        case 'snd-test': if (!this._sndOn) { this._siren(false); this._siren(true, 3); } return;
         case 'em-silence': {
-          this._emQuiet = v; this._snd(null);
+          this._emQuiet = v; this._snd(false);
           d.sirens.filter((i) => S[i] && S[i].state === 'on').forEach((i) => this._call('siren', 'turn_off', { entity_id: i }));
           const al = d.alarm && S[d.alarm];
           this._render();
@@ -1315,7 +1315,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         d.sirens.filter((i) => d.S[i] && d.S[i].state !== 'on').forEach((i) => this._call('siren', 'turn_on', { entity_id: i }));
       }
       if (!em) this._emSiren = '';
-      this._snd(em && st.acilses && this._emQuiet !== em.sig ? this._emSay(d, em) : null);
+      this._snd(!!(em && st.acilses && this._emQuiet !== em.sig));
       put('al', em ? this._lEmergency(d, em) : this._bell ? this._lBell(d) : '');
       put('fx', this._color && d.S[this._color] ? this._lColor(d, this._color) : this._settings ? this._lSettings(d) : '');
       put('ss', this._saver ? this._lSaver(d) : '');
@@ -2497,60 +2497,35 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         return this._ac;
       } catch (e) { return null; }
     }
-    _emSay(d, em) {
-      const first = em.act[0], src = first || d.alarm;
-      const hz = first ? HAZARD[d.dc(first)] : ['Alarm çalıyor'];
-      const room = d.areaName(d.areaOf(src)) || (d.S[src] && d.S[src].attributes.friendly_name) || '';
-      return 'Dikkat! ' + hz[0].toLocaleLowerCase('tr') + '. ' + room;
-    }
-    // İki tonlu siren (sn saniye), ardından sesli uyarı
-    _sirenOnce(text, sn) {
-      sn = sn || 4;
-      const ac = this._audio();
-      if (ac) {
-        try {
-          const t0 = ac.currentTime + 0.05, o = ac.createOscillator(), g = ac.createGain();
-          o.type = 'square';
-          for (let k = 0; k < sn * 2; k++) {
-            o.frequency.setValueAtTime(700, t0 + k * 0.5);
-            o.frequency.linearRampToValueAtTime(1300, t0 + k * 0.5 + 0.45);
-          }
-          g.gain.setValueAtTime(0.0001, t0);
-          g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.05);
-          g.gain.setValueAtTime(0.35, t0 + sn - 0.1);
-          g.gain.exponentialRampToValueAtTime(0.0001, t0 + sn);
-          o.connect(g); g.connect(ac.destination);
-          o.start(t0); o.stop(t0 + sn + 0.05);
-          this._osc = o;
-        } catch (e) { /* ses çıkmazsa ekran yine de uyarır */ }
-      }
-      if (text && window.speechSynthesis) {
-        clearTimeout(this._sayT);
-        this._sayT = setTimeout(() => {
-          try {
-            const u = new SpeechSynthesisUtterance(text);
-            u.lang = 'tr-TR'; u.rate = 0.95; u.volume = 1;
-            const v = speechSynthesis.getVoices().find((x) => /^tr/i.test(x.lang));
-            if (v) u.voice = v;
-            speechSynthesis.cancel(); speechSynthesis.speak(u);
-          } catch (e) { /* konuşma desteklenmiyor */ }
-        }, (ac ? sn : 0) * 1000 + 300);
-      }
-    }
-    // text verilirse alarm döngüsü başlar (her 10 sn), null verilirse durur
-    _snd(text) {
-      if (!text) {
-        if (!this._sndT) return;
-        clearInterval(this._sndT); this._sndT = null; clearTimeout(this._sayT);
-        try { if (this._osc) this._osc.stop(); } catch (e) { /* zaten durdu */ }
-        try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* yok */ }
+    // İki tonlu siren: durdurulana kadar kesintisiz çalar (sn verilirse o kadar saniye)
+    _siren(on, sn) {
+      if (!on) {
+        clearTimeout(this._sirT);
+        const x = this._sir; this._sir = null;
+        if (x) { try { x.g.gain.setTargetAtTime(0.0001, x.ac.currentTime, 0.03); x.o.stop(x.ac.currentTime + 0.2); x.lfo.stop(x.ac.currentTime + 0.2); } catch (e) { /* zaten durdu */ } }
         return;
       }
-      if (this._sndT && this._sndText === text) return;
-      if (this._sndT) clearInterval(this._sndT);
-      this._sndText = text;
-      this._sirenOnce(text);
-      this._sndT = setInterval(() => this._sirenOnce(text), 10000);
+      if (this._sir) return;
+      const ac = this._audio();
+      if (!ac) return;
+      try {
+        const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
+        o.type = 'square'; o.frequency.value = 1000;
+        lfo.type = 'sawtooth'; lfo.frequency.value = 2;   // saniyede iki iniş-çıkış: 700 ↔ 1300 Hz
+        lg.gain.value = 300;
+        lfo.connect(lg); lg.connect(o.frequency);
+        g.gain.setValueAtTime(0.0001, ac.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.35, ac.currentTime + 0.05);
+        o.connect(g); g.connect(ac.destination);
+        o.start(); lfo.start();
+        this._sir = { ac, o, lfo, g };
+        if (sn) this._sirT = setTimeout(() => this._siren(false), sn * 1000);
+      } catch (e) { this._sir = null; /* ses çıkmazsa ekran yine de uyarır */ }
+    }
+    // Acil durum sesi: true → çalmaya başla (açıksa dokunma), false → sustur
+    _snd(on) {
+      if (on) { this._sndOn = true; this._siren(true); }
+      else if (this._sndOn) { this._sndOn = false; this._siren(false); }
     }
 
     // ───────────── tam ekran: acil durum ─────────────
@@ -2559,7 +2534,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       const S = d.S;
       const act = d.hazards.filter((i) => S[i] && S[i].state === 'on');
       const al = d.alarm && S[d.alarm], trig = !!(al && al.state === 'triggered');
-      if (!act.length && !trig) { this._emAck = ''; return null; }
+      if (!act.length && !trig) { this._emAck = ''; this._emQuiet = ''; return null; }
       const sig = act.concat(trig ? [d.alarm] : []).sort().join(',');
       if (sig === this._emAck) return null;
       return { act, trig, sig };
@@ -2570,7 +2545,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       const src = first || d.alarm, s = S[src];
       const where = [s.attributes.friendly_name || src, d.areaName(d.areaOf(src))].filter(Boolean).join(' · ');
       const others = em.act.slice(1).map((i) => S[i].attributes.friendly_name || i);
-      const siren = em.trig || d.sirens.some((i) => S[i] && S[i].state === 'on') || !!this._sndT;
+      const siren = em.trig || d.sirens.some((i) => S[i] && S[i].state === 'on') || !!this._sndOn;
       const valve = first && d.dc(first) === 'moisture' ? d.valves.find((v) => S[v] && S[v].state === 'open') : null;
       return `<div class="layer emer" role="alertdialog" aria-label="${esc(hz[0])}">
         <span class="ring">${svg(first && d.dc(first) === 'moisture' ? I.drop : first ? I.smoke : I.shield, '#FF8A8A', 54, 2)}</span>
@@ -2753,9 +2728,9 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         const bn = d.bells.length ? d.bells.map((i) => d.S[i].attributes.friendly_name || i).join(', ') : 'Zil bulunamadı (YAML: doorbell: event.kapi_zili)';
         body = `${tg('zil', 'Kapı zili penceresi', 'Zil çalınca kamera görüntüsü açılır · ' + esc(bn))}
           ${tg('acil', 'Acil durum ekranı', d.hazards.length + ' sensör izleniyor (su, duman, gaz, karbonmonoksit) ve alarm')}
-          ${tg('acilses', 'Tablette sesli alarm', 'Siren sesi ve Türkçe sesli uyarı (ör. “Dikkat! Su kaçağı. Mutfak”)')}
+          ${tg('acilses', 'Tablette sesli alarm', 'Siren, ekrandaki “Sesi sustur” ya da “Gördüm” düğmesine basılana kadar çalar')}
           ${tg('acilsiren', 'Evdeki sirenleri çaldır', d.sirens.length ? d.sirens.length + ' siren bulundu · ' + esc(d.sirens.map((i) => d.S[i].attributes.friendly_name || i).join(', ')) : 'Home Assistant\'ta siren cihazı bulunamadı')}
-          <button class="opt" data-a="snd-test"><span class="t"><span>Alarm sesini dene</span><span class="sub">Kısa bir siren ve sesli uyarı çalar</span></span>${svg(I.speaker || I.bell, 'var(--sub)', 20)}</button>
+          <button class="opt" data-a="snd-test"><span class="t"><span>Alarm sesini dene</span><span class="sub">3 saniye siren çalar</span></span>${svg(I.speaker || I.bell, 'var(--sub)', 20)}</button>
           <button class="opt" data-a="bell-test"><span class="t"><span>Kapı zilini dene</span><span class="sub">Pencerenin nasıl göründüğünü gösterir</span></span>${svg(I.bell, 'var(--sub)', 20)}</button>`;
       } else {
         const ver = this._hass.config && this._hass.config.version;
