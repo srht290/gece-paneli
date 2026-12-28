@@ -57,7 +57,7 @@ Home Assistant'ın içinde çalışan, koyu renkli tam ekran bir panel. Bilgisay
 
 > **Not (2.1.0):** Panel artık her zaman seçili odayı gösterir. Ev geneli kartlar (saatlik hava, takvim, alışveriş listesi, haftalık enerji, saat) yalnızca Home Assistant'ta hiç alan tanımlı değilse Genel sayfada görünür. Saatlik yağmur uyarısı ve sıradaki takvim etkinliği ekran koruyucuda gösterilir.
 
-Gizlediğiniz varlıklar ve tanılama varlıkları ana ekranlarda gösterilmez. Odalar boş görünüyorsa cihazlarınızı alanlara atamanız yeterli: **Ayarlar > Cihazlar ve hizmetler > cihaz > Alan**.
+Gizlediğiniz varlıklar ve tanılama varlıkları ana ekranlarda gösterilmez. Alanlar, içinde cihaz olmasa da oda menüsünde görünür. Odaları doldurmak için cihazlarınızı alanlara atamanız yeterli: **Ayarlar > Cihazlar ve hizmetler > cihaz > Alan**.
 
 ## Kurulum (5 dakika)
 
@@ -72,7 +72,7 @@ Gizlediğiniz varlıklar ve tanılama varlıkları ana ekranlarda gösterilmez. 
 3. Listede **Gece Paneli**'ni bulun ve **İndir**'e basın.
 4. `configuration.yaml` dosyasına aşağıdaki bloğu ekleyin. Bu yolda `module_url` şöyle olmalı:
    ```yaml
-   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=2.3.2
+   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=2.4.0
    ```
 5. Home Assistant'ı yeniden başlatın.
 
@@ -98,7 +98,7 @@ panel_custom:
     url_path: gece-paneli
     sidebar_title: Gece Paneli
     sidebar_icon: mdi:view-dashboard-variant
-    module_url: /local/gece-paneli/gece-paneli.js?v=2.3.2
+    module_url: /local/gece-paneli/gece-paneli.js?v=2.4.0
     config:
       price: 2.6          # isteğe bağlı: kWh fiyatı (₺), maliyet hesabı için
 ```
@@ -193,7 +193,7 @@ Panel kendi genişliğini ölçer ve düzenini ona göre kurar:
 
 ## Güncelleme
 
-Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.3.2` sayısını değiştirin (ör. `?v=2.2.1`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
+Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.4.0` sayısını değiştirin (ör. `?v=2.2.1`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
 
 ## Home Assistant olmadan denemek
 
@@ -205,7 +205,7 @@ Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.3.2`
 |---|---|
 | Sol menüde panel yok | `configuration.yaml` girintisini kontrol edin, yeniden başlatın |
 | Panel boş / "Custom element not found" | Dosya yolu `/config/www/gece-paneli/gece-paneli.js` mi? Tarayıcıda `http://ADRES:8123/local/gece-paneli/gece-paneli.js` açılıyor mu? |
-| Oda kutuları görünmüyor | Cihazları alanlara atayın |
+| Oda menüde görünmüyor | Home Assistant'ta alanı oluşturun; panelde **Ayarlar > Odalar**'dan gizlenmediğine bakın |
 | Enerji kartında bugünkü değerler yok | Ayarlar > Paneller > Enerji'yi yapılandırın |
 | Grafikler boş | Sensörün geçmişi kaydediliyor olmalı (recorder). Yeni eklenen sensörlerde grafik birkaç saat sonra dolar. |
 | Kapı zili penceresi açılmıyor | Ayarlar > Uyarılar'da zil bulunmuş mu bakın; bulunmadıysa `doorbell: event.xxx` yazın |
