@@ -72,7 +72,7 @@ Gizlediğiniz varlıklar ve tanılama varlıkları ana ekranlarda gösterilmez. 
 3. Listede **Gece Paneli**'ni bulun ve **İndir**'e basın.
 4. `configuration.yaml` dosyasına aşağıdaki bloğu ekleyin. Bu yolda `module_url` şöyle olmalı:
    ```yaml
-   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=2.1.3
+   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=2.2.0
    ```
 5. Home Assistant'ı yeniden başlatın.
 
@@ -98,7 +98,7 @@ panel_custom:
     url_path: gece-paneli
     sidebar_title: Gece Paneli
     sidebar_icon: mdi:view-dashboard-variant
-    module_url: /local/gece-paneli/gece-paneli.js?v=2.1.3
+    module_url: /local/gece-paneli/gece-paneli.js?v=2.2.0
     config:
       price: 2.6          # isteğe bağlı: kWh fiyatı (₺), maliyet hesabı için
 ```
@@ -157,7 +157,7 @@ Sağ üstteki **⚙ (Ayarlar)** düğmesinden YAML yazmadan değiştirilir. Ayar
 |---|---|
 | **Tema** | Gece (koyu), Gündüz (açık) ya da Otomatik (gün batımında koyuya geçer) |
 | **Vurgu rengi** | Seçili oda, düğmeler ve logodaki renk. "Her oda kendi renginde" varsayılandır. |
-| **Ekran koruyucu** | Belirtilen süre dokunulmazsa büyük saat, hava durumu, iç sıcaklık, sıradaki etkinlik ve yağmur uyarısı. Ekranda iz kalmasın diye yazılar her dakika hafifçe kayar. |
+| **Ekran koruyucu** | Belirtilen süre dokunulmazsa büyük saat ve altında üç kart: **hava durumu** (8 saatlik sıcaklık eğrisi, yağmur olasılığı, yağmur uyarısı), **içerisi** (ortalama sıcaklık/nem, odalara göre renkli sıcaklık çubukları), **hatırlatmalar** (bugün ve yarının etkinlikleri, çöp günü). Ekranda iz kalmasın diye yazılar her dakika hafifçe kayar. |
 | **Gece karartma** | Gün batımından sonra ekran koruyucu siyah zeminde ve kısık açılır |
 | **Kaydırarak oda değiştir** | Oda ekranında sağa/sola kaydırınca sıradaki odaya geçer |
 | **Menüde görünen odalar** | İstemediğiniz odaları üst menüden gizler |
@@ -192,7 +192,7 @@ Panel kendi genişliğini ölçer ve düzenini ona göre kurar:
 
 ## Güncelleme
 
-Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.1.3` sayısını değiştirin (ör. `?v=2.1.4`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
+Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.2.0` sayısını değiştirin (ör. `?v=2.2.1`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
 
 ## Home Assistant olmadan denemek
 

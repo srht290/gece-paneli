@@ -7,7 +7,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2.1.3';
+  const VERSION = '2.2.0';
 
   // ───────────────────────── yardımcılar ─────────────────────────
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -454,6 +454,29 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
 .saver .row span{display:flex;align-items:center;gap:8px}
 .saver .hint{position:absolute;bottom:20px;font-size:12px;letter-spacing:.14em;color:#4B5261}
 .saver.dim .in{opacity:.32}
+.saver .in{max-width:100%}
+.svc{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:22px;max-width:1100px}
+.svcard{width:clamp(250px,29vw,330px);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.svh{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.16em;color:#8A93A3}
+.svtop{display:flex;align-items:center;gap:14px}
+.svtop>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.svic{width:56px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;flex:none}
+.svnum{font-family:'Barlow Semi Condensed',sans-serif;font-size:40px;font-weight:600;line-height:.95;color:#EDEFF2}
+.svsub{font-size:14px;color:#A8AFBB;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.svnote{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;font-size:13px;font-weight:600;line-height:1.3}
+.svrows{display:flex;flex-direction:column;gap:9px}
+.svrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 46px;align-items:center;gap:10px;font-size:13px}
+.svrn{display:flex;align-items:center;gap:6px;color:#C4C9D2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.svbar{height:8px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+.svbar span{display:block;height:100%;border-radius:4px}
+.svrow b{text-align:right;font-family:'Barlow Semi Condensed',sans-serif;font-size:16px;font-weight:600}
+.svevs{display:flex;flex-direction:column;gap:10px}
+.svev{display:flex;align-items:center;gap:10px;font-size:14px}
+.svdot{width:9px;height:9px;border-radius:5px;flex:none}
+.svt{font-family:'Barlow Semi Condensed',sans-serif;font-size:15px;font-weight:600;color:#A8AFBB;flex:none;min-width:48px}
+.svn{flex:1;min-width:0;color:#EDEFF2;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.svsoon{font-size:11px;font-weight:700;color:#FFC107;background:rgba(255,193,7,.14);padding:3px 8px;border-radius:10px;flex:none}
+@media (max-height:700px){.saver .big{font-size:min(22vw,150px)}.svc{margin-top:12px}}
 /* kapı zili */
 .bell{background:rgba(0,0,0,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .bellbox{width:min(760px,100%);background:var(--card);border:1px solid var(--w1);border-radius:28px;padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
@@ -2509,27 +2532,93 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
     _lSaver(d) {
       const S = d.S, now = new Date(), s = this._set();
       const dim = s.karartma && this._isNight();
-      const w = d.weather && S[d.weather], cond = w ? (COND[w.state] || [w.state, I.cloud, '#B0BEC5']) : null;
-      const temps = d.rooms.map((r) => this._roomTemp(d, r)).filter((t) => t != null);
-      const inside = temps.length ? temps.reduce((a, b) => a + b, 0) / temps.length : null;
-      const cal = this._calEvents(d);
-      const next = (cal || []).find((e) => e.ts > Date.now() && e.ts - Date.now() < 24 * 3600e3);
-      const rain = this._rainNote(d);
       const m = now.getHours() * 60 + now.getMinutes();
       const ox = ((m * 37) % 41) - 20, oy = ((m * 23) % 31) - 15; // ekran izi kalmasın diye her dakika hafifçe kayar
+      const cards = [this._svWeather(d), this._svInside(d), this._svAgenda(d)].filter(Boolean);
       return `<div class="layer saver${dim ? ' dim' : ''}" data-a="wake" role="button" aria-label="Ekran koruyucu, açmak için dokunun">
         <div class="in" style="transform:translate(${ox}px,${oy}px)">
           <span class="big">${pad(now.getHours())}:${pad(now.getMinutes())}</span>
           <span class="dt">${now.getDate()} ${MONTHS[now.getMonth()]}, ${DAYS[now.getDay()]}</span>
-          <span class="row">
-            ${cond ? `<span>${svg(cond[1], cond[2], 26, 1.8)}${isNum(w.attributes.temperature) ? Math.round(w.attributes.temperature) + '°' : ''} ${esc(cond[0])}</span>` : ''}
-            ${inside != null ? `<span>${svg(I.home, '#C4C9D2', 22)}İçeride ${f1(inside)}°</span>` : ''}
-            ${next ? `<span>${svg(I.calendar, '#C4C9D2', 22)}${e2(next)}</span>` : ''}
-          </span>
-          ${rain ? `<span class="row" style="font-size:17px;color:#7FB0FF"><span>${svg(I.umbrella, '#7FB0FF', 20)}${esc(rain.text)}</span></span>` : ''}
+          ${cards.length ? `<div class="svc">${cards.join('')}</div>` : ''}
         </div>
         <span class="hint">${dim ? 'GECE MODU · ' : ''}AÇMAK İÇİN DOKUNUN</span></div>`;
-      function e2(e) { return (e.allDay ? 'Bugün' : hm(e.ts)) + ' · ' + esc(e.title); }
+    }
+    // Hava: büyük simge, sıcaklık, bugünün en yüksek/en düşüğü, 8 saatlik eğri ve yağış çubukları
+    _svWeather(d) {
+      const w = d.weather && d.S[d.weather];
+      if (!w) return '';
+      const at = w.attributes, cond = COND[w.state] || [w.state, I.cloud, '#B0BEC5'];
+      const today = (this._forecast || at.forecast || []).find((x) => x && isNum(x.temperature));
+      const hrs = (this._hourly || []).filter((x) => x && x.datetime && isNum(x.temperature) && new Date(x.datetime).getTime() > Date.now() - 3600e3).slice(0, 8);
+      let chart = '';
+      if (hrs.length >= 3) {
+        const W = 280, H = 92, top = 16, lineBot = 50, barTop = 58, barBot = 74, n = hrs.length;
+        const ts = hrs.map((x) => Number(x.temperature)), lo = Math.min(...ts) - 1, hi = Math.max(...ts) + 1;
+        const X = (i) => 12 + i * (W - 24) / (n - 1), Y = (v) => top + (1 - (v - lo) / (hi - lo)) * (lineBot - top);
+        const line = ts.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+        const bars = hrs.map((x, i) => {
+          const pp = isNum(x.precipitation_probability) ? clamp(Number(x.precipitation_probability), 0, 100) : 0;
+          const bh = Math.max(2, pp / 100 * (barBot - barTop));
+          return `<rect x="${(X(i) - 9).toFixed(1)}" y="${barTop}" width="18" height="${barBot - barTop}" rx="4" fill="rgba(255,255,255,.05)"/>` + (pp ? `<rect x="${(X(i) - 9).toFixed(1)}" y="${(barBot - bh).toFixed(1)}" width="18" height="${bh.toFixed(1)}" rx="4" fill="#4F8CFF" fill-opacity="${(0.35 + pp / 160).toFixed(2)}"/>` : '');
+        }).join('');
+        const dots = ts.map((v, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i === 0 ? 4 : 2.5}" fill="${i === 0 ? '#FFC107' : '#FFD27A'}"/>`).join('');
+        const labels = hrs.map((x, i) => i % 2 === 0 ? `<text x="${X(i).toFixed(1)}" y="${H - 3}" text-anchor="middle" fill="#6E7685" font-size="11" font-family="Barlow,sans-serif">${i === 0 ? 'Şimdi' : pad(new Date(x.datetime).getHours())}</text>` : '').join('');
+        const vals = [0, ts.indexOf(Math.max(...ts)), n - 1].filter((v, i, a) => a.indexOf(v) === i).map((i) => `<text x="${X(i).toFixed(1)}" y="${(Y(ts[i]) - 8).toFixed(1)}" text-anchor="middle" fill="#EDEFF2" font-size="12" font-weight="600" font-family="Barlow,sans-serif">${Math.round(ts[i])}°</text>`).join('');
+        chart = `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+          <defs><linearGradient id="svw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC107" stop-opacity=".35"/><stop offset="1" stop-color="#FFC107" stop-opacity="0"/></linearGradient></defs>
+          ${bars}<path d="${line} L${X(n - 1).toFixed(1)} ${lineBot + 4} L${X(0).toFixed(1)} ${lineBot + 4} Z" fill="url(#svw)"/>
+          <path d="${line}" fill="none" stroke="#FFC107" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${dots}${vals}${labels}</svg>`;
+      }
+      const rain = this._rainNote(d);
+      return `<div class="svcard"><div class="svh">${svg(cond[1], cond[2], 14, 2.2)}HAVA DURUMU</div>
+        <div class="svtop"><span class="svic" style="background:${rgba(cond[2], 0.14)};box-shadow:0 0 28px ${rgba(cond[2], 0.35)}">${svg(cond[1], cond[2], 34, 1.8)}</span>
+          <span><b class="svnum">${isNum(at.temperature) ? Math.round(at.temperature) + '°' : '—'}</b><span class="svsub">${esc(cond[0])}${today ? ` · <span style="color:#FF9F6B">↑${Math.round(today.temperature)}°</span> <span style="color:#7FB0FF">↓${Math.round(isNum(today.templow) ? today.templow : today.temperature)}°</span>` : ''}</span></span></div>
+        ${chart}
+        ${rain ? `<div class="svnote" style="background:rgba(79,140,255,.14);color:#8DB8FF">${svg(I.umbrella, '#8DB8FF', 16)}<span>${esc(rain.text)}</span></div>` : ''}</div>`;
+    }
+    // İçerisi: ortalama sıcaklık ve nem, odalara göre renkli sıcaklık çubukları
+    _svInside(d) {
+      const S = d.S;
+      const rooms = d.rooms.map((r) => [r, this._roomTemp(d, r)]).filter((x) => x[1] != null);
+      if (!rooms.length) return '';
+      const avg = rooms.reduce((a, x) => a + x[1], 0) / rooms.length;
+      const hums = d.rooms.map((r) => r.hum && S[r.hum] && isNum(S[r.hum].state) ? Number(S[r.hum].state) : null).filter((h) => h != null);
+      const hum = hums.length ? Math.round(hums.reduce((a, b) => a + b, 0) / hums.length) : null;
+      const col = (t) => t < 19 ? '#5AA9FF' : t < 21 ? '#7FD3E6' : t < 23.5 ? '#2EE59D' : t < 25.5 ? '#FFC107' : '#FF7A45';
+      const lo = 16, hi = 28;
+      const rows = rooms.slice(0, 4).map(([r, t]) => {
+        const p = clamp((t - lo) / (hi - lo) * 100, 3, 100), c = col(t);
+        return `<div class="svrow"><span class="svrn">${svg(roomIcon(r.name), '#8A93A3', 15, 1.9)}${esc(r.name)}</span>
+          <span class="svbar"><span style="width:${p.toFixed(0)}%;background:linear-gradient(90deg,${rgba(c, 0.25)},${c});box-shadow:0 0 10px ${rgba(c, 0.5)}"></span></span>
+          <b style="color:${c}">${f1(t)}°</b></div>`;
+      }).join('');
+      const ac = col(avg);
+      return `<div class="svcard"><div class="svh">${svg(I.home, '#8A93A3', 14, 2.2)}İÇERİSİ</div>
+        <div class="svtop"><span class="svic" style="background:${rgba(ac, 0.14)};box-shadow:0 0 28px ${rgba(ac, 0.35)}">${svg(I.therm, ac, 32, 1.8)}</span>
+          <span><b class="svnum">${f1(avg)}°</b><span class="svsub">Ortalama${hum != null ? ` · ${svg(I.drop, '#4FC3F7', 13, 2.2)} %${hum} nem` : ''}</span></span></div>
+        <div class="svrows">${rows}</div></div>`;
+    }
+    // Hatırlatmalar: bugün ve yarının etkinlikleri, çöp günü rozeti
+    _svAgenda(d) {
+      const cal = this._calEvents(d);
+      if (!cal || !cal.length) return '';
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const t0 = today.getTime(), dayIdx = (t) => Math.round((new Date(t).setHours(0, 0, 0, 0) - t0) / 86400e3);
+      const ev = cal.filter((e) => (e.te > Date.now() || (e.allDay && e.te > t0)) && dayIdx(e.ts) <= 1);
+      if (!ev.length) return '';
+      const TRASH = /[çc][öo]p|geri d[öo]n[üu][şs][üu]m|recycl|trash|garbage|waste|at[ıi]k|ka[ğg][ıi]t|plastik|ambalaj|organik|bio/i;
+      const trash = ev.find((e) => TRASH.test(e.title));
+      const list = ev.filter((e) => e !== trash).slice(0, trash ? 3 : 4);
+      const rows = list.map((e) => {
+        const c = ROOM_C[(e.ci + 4) % ROOM_C.length], soon = !e.allDay && e.ts > Date.now() && e.ts - Date.now() < 2 * 3600e3;
+        const when = dayIdx(e.ts) === 1 ? 'Yarın' : e.allDay ? 'Bugün' : hm(e.ts);
+        return `<div class="svev"><span class="svdot" style="background:${c};box-shadow:0 0 10px ${rgba(c, 0.7)}"></span>
+          <span class="svt">${when}${dayIdx(e.ts) === 1 && !e.allDay ? ' ' + hm(e.ts) : ''}</span><span class="svn">${esc(e.title)}</span>
+          ${soon ? `<span class="svsoon">${Math.max(1, Math.round((e.ts - Date.now()) / 60000))} dk</span>` : ''}</div>`;
+      }).join('');
+      return `<div class="svcard"><div class="svh">${svg(I.calendar, '#8A93A3', 14, 2.2)}HATIRLATMALAR</div>
+        ${trash ? `<div class="svnote" style="background:rgba(46,229,157,.14);color:#5CF0B4">${svg(I.trash, '#5CF0B4', 18)}<span><b>${dayIdx(trash.ts) === 0 ? 'Bugün' : 'Yarın'} çöp günü</b><br>${esc(trash.title)}</span></div>` : ''}
+        <div class="svevs">${rows}</div></div>`;
     }
 
     // ───────────── renk seçici ─────────────
