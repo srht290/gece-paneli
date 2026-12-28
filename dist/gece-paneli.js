@@ -7,7 +7,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2.3.1';
+  const VERSION = '2.3.2';
 
   // ───────────────────────── yardımcılar ─────────────────────────
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -870,6 +870,8 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       const first = (v, dflt) => { const l = list(v); return l && l.length ? l[0] : dflt; };
 
       const sensors = dom('sensor');
+      // Speedtest.net: varlık adları Home Assistant diline göre değişir (speedtest_download / speedtest_indir); önce entegrasyon kaydına, sonra ada bak
+      const speed = (key, re) => sensors.find((i) => E[i] && E[i].platform === 'speedtestdotnet' && E[i].translation_key === key) || sensors.find((i) => re.test(i));
       const numeric = (i) => isNum(S[i].state);
       const lights = dom('light');
       const switches = dom('switch');
@@ -970,8 +972,8 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         climates, rooms: roomsVis, roomsAll, areasAll: Object.values(A), areaName: (id) => A[id] ? A[id].name : '',
         bells, bellCam, bellLock, locks, hazards, appliances, usedApp, vacuums, calendars, todo, routines,
         valves: dom('valve'), sirens: dom('siren'),
-        netUp: first(cfg.internet_upload, sensors.find((i) => /speedtest.*upload|upload.*speed/i.test(i))),
-        netPing: first(cfg.internet_ping, sensors.find((i) => /speedtest.*ping|ping.*(ms|latency)/i.test(i))),
+        netUp: first(cfg.internet_upload, speed('upload', /speedtest.*(upload|y[uü]kle)|upload.*speed/i)),
+        netPing: first(cfg.internet_ping, speed('ping', /speedtest.*ping|ping.*(ms|latency)/i)),
         trash: first(cfg.trash),
         lights, switches,
         covers: list(cfg.covers) || dom('cover'),
@@ -983,7 +985,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         secSensors, motion, power, mainPower, batteries,
         batLow: domAll('binary_sensor').filter((i) => dc(i) === 'battery'),
         updates: domAll('update'),
-        internet: first(cfg.internet, sensors.find((i) => /speedtest.*download|download.*speed/i.test(i))),
+        internet: first(cfg.internet, speed('download', /speedtest.*(download|indir)|download.*speed/i)),
         flow: { solar: first(cfg.solar_power), grid: first(cfg.grid_power), battery: first(cfg.battery_power), soc: first(cfg.battery_soc) }
       };
       return this._disc;
