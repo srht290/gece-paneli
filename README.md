@@ -2,6 +2,8 @@
 
 Home Assistant'ın içinde çalışan, koyu renkli tam ekran bir panel. Bilgisayarda, duvar tabletinde ve telefonda (Home Assistant uygulaması dahil) çalışır.
 
+![11 inç tablet, yatay](onizleme/tablet-11inc-yatay-4-oda.png)
+
 **Cihazlarınızı kendisi bulur.** Varlık adı yazmanız gerekmez. Home Assistant'a yeni bir cihaz eklediğinizde panelde kendiliğinden görünür.
 
 | Dosya / klasör | Ne işe yarar |
@@ -15,6 +17,7 @@ Home Assistant'ın içinde çalışan, koyu renkli tam ekran bir panel. Bilgisay
 
 | Paneldeki bölüm | Home Assistant'ta nereden geliyor |
 |---|---|
+| **Oda menüsü** (üst bar) | **Alanlar**. Her oda ikonuyla üst barda durur; dokununca o odanın termostatı, ışıkları, perdeleri, cihazları, kamerası ve hoparlörü açılır. Panel açılınca en son seçilen oda (ilk seferde Salon) gelir. Sıra: Salon, Mutfak, Banyo, Yatak odası, sonra diğerleri. |
 | **Oda kutuları** | **Alanlar** (Ayarlar > Alanlar ve bölgeler). Her alanın sıcaklık sensörü, nemi ve ışıkları otomatik eşleşir. Kutuya dokunmak o odanın ışıklarını açar/kapatır. |
 | **Saat ve hava durumu** | İlk `weather.` varlığı; 5 günlük tahmin |
 | **Güneş yayı** | `sun.sun` (Home Assistant'ta hazır gelir) |
@@ -43,7 +46,7 @@ Gizlediğiniz varlıklar ve tanılama varlıkları ana ekranlarda gösterilmez. 
 3. Listede **Gece Paneli**'ni bulun ve **İndir**'e basın.
 4. `configuration.yaml` dosyasına aşağıdaki bloğu ekleyin. Bu yolda `module_url` şöyle olmalı:
    ```yaml
-   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=1.2.0
+   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=1.3.0
    ```
 5. Home Assistant'ı yeniden başlatın.
 
@@ -69,7 +72,7 @@ panel_custom:
     url_path: gece-paneli
     sidebar_title: Gece Paneli
     sidebar_icon: mdi:view-dashboard-variant
-    module_url: /local/gece-paneli/gece-paneli.js?v=1.2.0
+    module_url: /local/gece-paneli/gece-paneli.js?v=1.3.0
     config:
       price: 2.6          # isteğe bağlı: kWh fiyatı (₺), maliyet hesabı için
 ```
@@ -98,7 +101,7 @@ Hepsi `config:` altına yazılır. Hiçbirini yazmasanız da panel çalışır.
 | `battery_soc` | `sensor.batarya_seviye` | Batarya doluluk yüzdesi |
 | `invert_grid`, `invert_battery` | `true` | Sensörünüz işaretleri tersten veriyorsa |
 | `max_power` | `5000` | Güç göstergesinin üst sınırı (W) |
-| `rooms` | `[Salon, Mutfak]` | Sadece bu alanları ve bu sırayla göster (alan adı veya kimliği) |
+| `rooms` | `[Salon, Mutfak, Banyo, Yatak odası]` | Oda menüsünde sadece bu alanları ve bu sırayla göster (alan adı veya kimliği) |
 | `climate`, `cameras`, `covers`, `scenes`, `lights`, `media`, `people` | liste | Otomatik bulma yerine sadece bunları göster |
 | `camera` | `camera.giris` | Büyük gösterilecek kamera |
 | `camera_stream` | `false` | Canlı akış yerine 10 saniyede bir güncellenen resim (zayıf tabletler için) |
@@ -134,7 +137,7 @@ Panel kendi genişliğini ölçer ve düzenini ona göre kurar:
 
 ## Güncelleme
 
-Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=1.2.0` sayısını değiştirin (ör. `?v=1.3.0`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
+Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=1.3.0` sayısını değiştirin (ör. `?v=1.3.0`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
 
 ## Home Assistant olmadan denemek
 

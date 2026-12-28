@@ -6,7 +6,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
 
   // ───────────────────────── yardımcılar ─────────────────────────
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -66,8 +66,8 @@
     fan: 'M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 10c0-4 1-7 4-7s3 4-4 7M14 12c4 0 7 1 7 4s-4 3-7-4M12 14c0 4-1 7-4 7s-3-4 4-7M10 12c-4 0-7-1-7-4s4-3 7 4',
     power: 'M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10',
     sofa: 'M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3M2 11a2 2 0 0 1 4 0v3h12v-3a2 2 0 0 1 4 0v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM4 18v2M20 18v2',
-    kitchen: 'M3 11h18v10H3zM3 11l2-6h14l2 6M8 15h8',
-    bed: 'M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9',
+    kitchen: 'M3 11h18M5 11v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M8 7c0-1.2 1.2-1.2 1.2-2.4M12 7c0-1.2 1.2-1.2 1.2-2.4M16 7c0-1.2 1.2-1.2 1.2-2.4',
+    bed: 'M2 20V5M2 15h20v5M22 15v-3a3 3 0 0 0-3-3h-8v6M6.5 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4',
     kid: 'M12 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM7 22l2-9-3-3M17 22l-2-9 3-3M9 13h6',
     desk: 'M2 8h20M4 8v12M20 8v12M14 8v6h6',
     bath: 'M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM6 12V5a2 2 0 0 1 4 0M7 20l-1 2M17 20l1 2',
@@ -143,6 +143,16 @@
     for (const [keys, icon] of map) if (keys.some((k) => n.includes(k))) return icon;
     return I.home;
   };
+  // oda şeridinde ve oda sayfasında gösterilen cihaz türleri
+  const ROOM_DOMAINS = ['light', 'switch', 'fan', 'cover', 'climate', 'media_player', 'vacuum', 'humidifier', 'lock', 'input_boolean', 'water_heater', 'valve', 'siren', 'camera'];
+  const ROOM_C = ['#FF9F43', '#2EE59D', '#26C6DA', '#B388FF', '#4F8CFF', '#FF7043', '#F06292', '#FFC107'];
+  // Salon, mutfak, banyo, yatak odası önce; gerisi alfabetik
+  const roomPrio = (name) => {
+    const n = String(name).toLocaleLowerCase('tr');
+    const P = [['salon', 'oturma', 'living'], ['mutfak', 'kitchen'], ['banyo', 'bath', 'wc', 'tuvalet'], ['yatak', 'bed']];
+    const i = P.findIndex((k) => k.some((x) => n.includes(x)));
+    return i < 0 ? 99 : i;
+  };
   const roomColor = (t) => t == null ? ['#2A3140', '#E8EAED'] : t < 20 ? ['#A9CBEA', '#0F1A26'] : t < 22.5 ? ['#DADFE6', '#15181D'] : t < 24 ? ['#F3C86B', '#2A1D03'] : ['#F4A36C', '#2E1504'];
 
   // ───────────────────────── stil ─────────────────────────
@@ -152,16 +162,36 @@
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
 button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
 .root{padding:16px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:16px;max-width:2600px;margin:0 auto}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:4px 4px 0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:4px 4px 0;border-bottom:1px solid rgba(255,255,255,.06);min-height:52px}
+.rbar{flex:1 1 400px;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none;padding:0 4px}
+.rbar::-webkit-scrollbar{display:none}
+/* oda şeridi üst bara sığmıyorsa kendi satırına iner (panel ölçer) */
+.top.stack .rbar{order:3;flex:1 0 100%;padding:0}
+.top.stack .brand{flex:1;min-width:0}
+.rbar .in{display:flex;gap:clamp(18px,3.2vw,48px);margin:0 auto;flex:none}
+.rtab{flex:none;min-width:68px;padding:6px 4px 0;display:flex;flex-direction:column;align-items:center;gap:6px;color:#8A93A3}
+.rtab .ri{position:relative;display:flex;opacity:.7;transition:opacity .2s}
+.rtab:hover .ri,.rtab.on .ri{opacity:1}
+.rtab .rl{font-size:14px;font-weight:600;white-space:nowrap}
+.rtab:hover .rl{color:#E8EAED}
+.rtab.on .rl{color:#fff}
+.rtab .rs{font-size:11px;font-weight:600;color:#6B7383;margin-top:-4px;min-height:13px;white-space:nowrap}
+.rtab .ru{align-self:stretch;height:3px;border-radius:2px;margin-top:4px}
+.rtab .dot{position:absolute;top:-2px;right:-8px;width:8px;height:8px;border-radius:4px;background:#FFC107;box-shadow:0 0 6px #FFC107}
+.rhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 4px 16px}
+.rhead .rn{font-family:'Barlow Semi Condensed',sans-serif;font-size:30px;font-weight:700;letter-spacing:.06em}
+.rhead .rc{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.rhead .rc span{height:30px;padding:0 12px;border-radius:15px;display:flex;align-items:center;font-size:13px;font-weight:600}
+.rbtn{height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #FFC107;color:#FFD54F;box-shadow:0 0 12px rgba(255,193,7,.25);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
 .brand{display:flex;align-items:center;gap:12px}
 .sq{width:38px;height:38px;border-radius:12px;background:#12161F;border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;flex:none}
 .brand b{font-family:'Barlow Semi Condensed',sans-serif;font-size:20px;font-weight:700;letter-spacing:.14em;display:block}
 .sys{display:flex;align-items:center;gap:6px;font-size:12px;color:#8A93A3}
 .led{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
-.nav{display:flex;flex-wrap:wrap;gap:10px;flex:1;justify-content:center}
+.nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
 .nav button{height:40px;padding:0 20px;border-radius:20px;font-size:14px;font-weight:600;letter-spacing:.04em;border:1.5px solid var(--c);box-shadow:0 0 12px var(--g);transition:background .2s}
 .nav button.on{background:var(--b);box-shadow:0 0 16px var(--c)}
-.chips{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto}
 .chip{height:36px;padding:0 12px;border-radius:12px;background:#12161F;border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:8px;font-size:13px;color:#C5CAD3;position:relative;white-space:nowrap}
 .badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#FF5252;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 8px #FF5252}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
@@ -251,7 +281,9 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
   .card{padding:14px 14px;border-radius:20px}
   .top{gap:10px 12px;padding:0}
   .brand{flex:1;min-width:0}
-  .nav{order:3;flex:1 0 100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 -2px}
+  .rbar .in{gap:22px}
+  .rhead .rn{font-size:24px}
+  .nav{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:10px -2px 0}
   .nav::-webkit-scrollbar{display:none}
   .nav button{flex:none;height:38px;padding:0 16px}
   .hide-s{display:none}
@@ -295,7 +327,8 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       super();
       this.attachShadow({ mode: 'open' });
       this._config = {};
-      this._page = (() => { try { return localStorage.getItem('gece-paneli-sayfa') || 'genel'; } catch (e) { return 'genel'; } })();
+      this._page = null;   // null: açılışta son seçilen oda (yoksa salon / ilk oda)
+      this._lastRoom = (() => { try { return localStorage.getItem('gece-paneli-oda'); } catch (e) { return null; } })();
       this._cache = {};
       this._layout = '';
       this._pending = {};
@@ -355,7 +388,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       this.shadowRoot.addEventListener('pointermove', (e) => this._onMove(e));
       this.shadowRoot.addEventListener('pointerup', (e) => this._onUp(e));
       this.shadowRoot.addEventListener('pointercancel', () => { this._drag = null; });
-      const onResize = () => { const n = this._colsFor(this._width()); if (n !== this._n) { this._n = n; this._schedule(); } };
+      const onResize = () => { this._fitTop(); const n = this._colsFor(this._width()); if (n !== this._n) { this._n = n; this._schedule(); } };
       if (window.ResizeObserver) { this._ro = new ResizeObserver(onResize); this._ro.observe(this); }
       else window.addEventListener('resize', onResize);
       this._subscribe();
@@ -464,9 +497,11 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
           id: a.area_id, name: a.name, icon: a.icon, temp, hum, clim,
           lights: inA.filter((i) => i.startsWith('light.')),
           switches: inA.filter((i) => i.startsWith('switch.')),
-          covers: inA.filter((i) => i.startsWith('cover.'))
+          covers: inA.filter((i) => i.startsWith('cover.')),
+          all: inA
         };
-      }).filter((r) => r.temp || r.clim || r.lights.length || r.hum);
+      }).filter((r) => r.temp || r.clim || r.hum || r.all.some((i) => ROOM_DOMAINS.includes(i.slice(0, i.indexOf('.')))));
+      if (!Array.isArray(cfg.rooms)) rooms.sort((a, b) => roomPrio(a.name) - roomPrio(b.name));
 
       const secSensors = dom('binary_sensor').filter((i) => SEC_DC[dc(i)]).concat(dom('lock'));
       const motion = dom('binary_sensor').filter((i) => ['motion', 'occupancy', 'presence'].includes(dc(i)));
@@ -507,7 +542,10 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       const a = t.dataset.a, id = t.dataset.id, v = t.dataset.v;
       const d = this._discover(), S = this._hass.states;
       switch (a) {
-        case 'nav': this._page = v; try { localStorage.setItem('gece-paneli-sayfa', v); } catch (x) { /* */ } this._render(); this._toTop(); break;
+        case 'nav':
+          this._page = v;
+          if (v.startsWith('oda:')) { this._lastRoom = v.slice(4); try { localStorage.setItem('gece-paneli-oda', this._lastRoom); } catch (x) { /* */ } }
+          this._render(); this._toTop(); break;
         case 'menu': this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })); break;
         case 'more': this._more(id); break;
         case 'toggle': this._call('homeassistant', 'toggle', { entity_id: id }); break;
@@ -641,9 +679,9 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       this._sig = null;
       const d = this._discover();
       const R = {};
+      const page = this._curPage(d);
       R.top = this._top(d);
-      const page = NAV.some((n) => n[0] === this._page) ? this._page : 'genel';
-      const lay = this['_p_' + page](d);
+      const lay = page.startsWith('oda:') ? this._p_oda(d, page.slice(4)) : this['_p_' + page](d);
       for (const k in lay.regions) R[k] = lay.regions[k];
       if (lay.html !== this._layout) { this._main.innerHTML = lay.html; this._layout = lay.html; for (const k in this._cache) if (k !== 'top') delete this._cache[k]; }
       for (const k in R) {
@@ -654,7 +692,19 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         this._cache[k] = R[k];
       }
       this._live();
+      this._fitTop();
       this._remeasure();
+    }
+
+    // Oda şeridi logo ile sağdaki düğmelerin arasına sığıyor mu? Sığmıyorsa alt satıra al.
+    _fitTop() {
+      const top = this.shadowRoot.querySelector('.top'), in_ = top && top.querySelector('.rbar .in');
+      if (!in_) return;
+      const b = top.querySelector('.brand'), c = top.querySelector('.chips');
+      const need = (b ? b.offsetWidth : 0) + (c ? c.offsetWidth : 0) + in_.scrollWidth + 24 * 2 + 16;
+      const w = top.clientWidth;
+      if (!w) return;
+      top.classList.toggle('stack', need > w);
     }
 
     // İlk çizimden sonra kartların gerçek yüksekliğini ölçüp sütunları bir kez yeniden dengeler
@@ -675,7 +725,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
     // Kartları sırayı koruyarak her seferinde en kısa sütuna yerleştirir (boşluksuz)
     _pack(keys, n) {
       const EST = { clock: 340, sun: 230, people: 200, clim: 400, cl: 400, rooms: 330, flow: 300, dev: 320, gauge: 470, cam: 330, cm: 260, sec: 420,
-        media: 150, lights: 200, covers: 230, scn: 200, ar: 230, cov: 300, sens: 300, mp: 200, health: 200, upd: 180, bat: 300, unav: 300 };
+        media: 150, lights: 200, covers: 230, scn: 200, ar: 230, cov: 300, sens: 300, mp: 200, rc: 200, rdev: 320, health: 200, upd: 180, bat: 300, unav: 300 };
       const cols = Array.from({ length: n }, () => ({ h: 0, k: [] }));
       keys.forEach((k) => {
         const c = cols.reduce((a, b) => (b.h < a.h - 1 ? b : a));
@@ -757,13 +807,136 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
           <span><b>${esc((this._config.title || 'EVİM').toLocaleUpperCase('tr'))}</b>
             <span class="sys"><span class="led" style="background:${unav ? '#FFB020' : '#2EE59D'};box-shadow:0 0 8px ${unav ? '#FFB020' : '#2EE59D'}"></span>${unav ? unav + ' varlık bağlantısız' : 'Tüm sistemler çalışıyor'}</span></span>
         </div>
-        <nav class="nav">${nav}</nav>
+        ${this._roomStrip(d)}
         <div class="chips">
           ${alarm ? `<button class="chip" data-a="nav" data-v="guvenlik"><span class="led" style="background:${aCol};box-shadow:0 0 8px ${aCol}"></span>${trig ? 'ALARM!' : armed ? 'Alarm kurulu' : 'Alarm kapalı'}</button>` : ''}
           ${net && isNum(net.state) ? `<span class="chip hide-s">${svg(I.wifi, '#26C6DA', 16, 2.2)}${f0(net.state)} ${esc(net.attributes.unit_of_measurement || '')}</span>` : ''}
           <button class="chip" data-a="nav" data-v="sistem" aria-label="Uyarılar" style="width:36px;padding:0;justify-content:center">${svg(I.bell, '#C5CAD3', 18)}${warn ? `<span class="badge">${warn}</span>` : ''}</button>
         </div>
-      </header>`;
+      </header>
+      <nav class="nav">${nav}</nav>`;
+    }
+
+    // ───────────── odalar ─────────────
+    _curPage(d) {
+      const p = this._page;
+      const hasRoom = (id) => d.rooms.some((r) => r.id === id);
+      if (p && p.startsWith('oda:') && hasRoom(p.slice(4))) return p;
+      if (p && NAV.some((n) => n[0] === p)) return p;
+      // açılış: son seçilen oda, yoksa ilk oda (salon önce sıralanır)
+      const id = hasRoom(this._lastRoom) ? this._lastRoom : d.rooms[0] && d.rooms[0].id;
+      if (id) { this._page = 'oda:' + id; return this._page; }
+      return 'genel';
+    }
+    _roomTemp(d, r) {
+      const S = d.S;
+      if (r.temp && S[r.temp] && isNum(S[r.temp].state)) return Number(S[r.temp].state);
+      if (r.clim && S[r.clim] && isNum(S[r.clim].attributes.current_temperature)) return Number(S[r.clim].attributes.current_temperature);
+      return null;
+    }
+    _roomStrip(d) {
+      if (!d.rooms.length) return '';
+      const S = d.S;
+      const tabs = d.rooms.map((r, i) => {
+        const c = ROOM_C[i % ROOM_C.length], sel = this._page === 'oda:' + r.id;
+        const t = this._roomTemp(d, r);
+        const lit = r.lights.some((x) => S[x] && S[x].state === 'on');
+        const ic = roomIcon(r.name);
+        const icon = ic === I.home && r.icon && window.customElements && customElements.get('ha-icon')
+          ? `<ha-icon icon="${esc(r.icon)}" style="--mdc-icon-size:28px;color:${sel ? c : '#C5CAD3'}"></ha-icon>` : svg(ic, sel ? c : '#C5CAD3', 28, 1.7);
+        return `<button class="rtab${sel ? ' on' : ''}" role="tab" aria-selected="${sel}" data-a="nav" data-v="oda:${esc(r.id)}">
+          <span class="ri" style="${sel ? `filter:drop-shadow(0 0 8px ${rgba(c, 0.7)})` : ''}">${icon}${lit ? '<span class="dot"></span>' : ''}</span>
+          <span class="rl">${esc(r.name)}</span><span class="rs">${t != null ? f1(t) + '°' : ''}</span>
+          <span class="ru" style="${sel ? `background:${c};box-shadow:0 0 10px ${rgba(c, 0.8)}` : ''}"></span></button>`;
+      }).join('');
+      return `<div class="rbar" role="tablist" aria-label="Odalar"><div class="in">${tabs}</div></div>`;
+    }
+    _p_oda(d, id) {
+      const S = d.S, r = d.rooms.find((x) => x.id === id);
+      const c = ROOM_C[d.rooms.indexOf(r) % ROOM_C.length];
+      const t = this._roomTemp(d, r);
+      const hum = r.hum && S[r.hum] && isNum(S[r.hum].state) ? Math.round(Number(S[r.hum].state)) : null;
+      const lightsOn = r.lights.filter((x) => S[x] && S[x].state === 'on').length;
+      const devs = this._roomDevItems(d, r);
+      const active = devs.filter((x) => x.active).length;
+      const chips = [];
+      if (t != null || hum != null) chips.push([[t != null ? f1(t) + '°' : '', hum != null ? '%' + hum + ' nem' : ''].filter(Boolean).join(' · '), rgba(c, 0.16), c]);
+      if (r.lights.length) chips.push([lightsOn ? lightsOn + '/' + r.lights.length + ' ışık açık' : 'Işıklar kapalı', lightsOn ? 'rgba(255,193,7,.16)' : 'rgba(255,255,255,.06)', lightsOn ? '#FFD54F' : '#A9B0BC']);
+      if (active) chips.push([active + ' cihaz çalışıyor', 'rgba(255,255,255,.06)', '#C5CAD3']);
+      const head = `<div class="rhead"><span class="rn">${esc(String(r.name).toLocaleUpperCase('tr'))}</span>
+        <span class="rc">${chips.map((x) => `<span style="background:${x[1]};color:${x[2]}">${esc(x[0])}</span>`).join('')}</span>
+        ${r.lights.length ? `<button class="rbtn" data-a="room" data-id="${esc(r.id)}">${svg(I.power, '#FFD54F', 18)}${lightsOn ? 'Işıkları kapat' : 'Işıkları aç'}</button>` : ''}</div>`;
+      const cards = [];
+      if (r.clim) cards.push(['cl-' + r.clim, this._cClimate(d, r.clim)]);
+      else cards.push(['rc', this._cRoomClimate(d, r, t, hum)]);
+      cards.push(['ar-isik', this._cArea(d, 'Işıklar', r.lights, [])]);
+      cards.push(['rdev', this._cRoomDevices(d, devs)]);
+      cards.push(['cov', r.covers.length ? this._cCovers(d, 99, r.covers) : '']);
+      r.all.filter((x) => x.startsWith('camera.')).forEach((x) => cards.push(['cm-' + x, this._cCamSingle(d, x)]));
+      r.all.filter((x) => x.startsWith('media_player.') && S[x] && S[x].state !== 'unavailable').forEach((x) => cards.push(['mp-' + x, this._cPlayer(d, x)]));
+      const lay = this._flow('oda-' + id, cards);
+      lay.regions.rhead = head;
+      lay.html = '<div data-r="rhead" style="display:contents"></div>' + lay.html;
+      return lay;
+    }
+    _cRoomClimate(d, r, t, hum) {
+      if (t == null && hum == null) return '';
+      const id = r.temp || r.hum;
+      return `<button class="card" data-a="more" data-id="${id}" style="text-align:left"><div class="lbl"><span>İklim</span><span>Sensör</span></div>
+        <span style="display:flex;align-items:flex-end;gap:16px"><span class="num" style="font-size:64px;line-height:.9">${t != null ? f1(t) + '°' : '—'}</span>
+        ${hum != null ? `<span class="sub" style="padding-bottom:6px">Nem %${hum}</span>` : ''}</span>
+        ${hum != null ? `<span class="bar"><span style="left:0;width:${clamp(hum, 0, 100)}%;background:#26C6DA;box-shadow:0 0 8px rgba(38,198,218,.5)"></span></span>` : ''}</button>`;
+    }
+    // Odadaki ışık/perde dışındaki cihazlar
+    _roomDevItems(d, r) {
+      const S = d.S;
+      const skip = new Set([r.clim, r.temp, r.hum].filter(Boolean));
+      const out = [];
+      for (const i of r.all) {
+        const s = S[i], dom = i.slice(0, i.indexOf('.')), dc = s && s.attributes.device_class;
+        if (!s || skip.has(i) || ['light', 'cover', 'camera', 'media_player'].includes(dom)) continue;
+        let txt = null, icon = I.plug, act = null, active = false, alert = false;
+        const on = s.state === 'on';
+        if (['switch', 'input_boolean', 'fan', 'humidifier', 'siren'].includes(dom)) {
+          txt = on ? 'Açık' + (dom === 'fan' && isNum(s.attributes.percentage) ? ' · %' + Math.round(s.attributes.percentage) : '') : 'Kapalı';
+          icon = dom === 'fan' ? I.fan : dom === 'humidifier' ? I.drop : I.plug; act = 'toggle'; active = on;
+        } else if (dom === 'lock') {
+          txt = { locked: 'Kilitli', unlocked: 'Kilitsiz', jammed: 'Sıkıştı!', locking: 'Kilitleniyor', unlocking: 'Açılıyor', open: 'Açık' }[s.state] || s.state;
+          icon = s.state === 'locked' ? I.lock : I.unlock; act = 'lock'; alert = s.state === 'jammed';
+        } else if (dom === 'climate') {
+          txt = (HVAC[s.state] ? HVAC[s.state][0] : s.state) + (isNum(s.attributes.current_temperature) ? ' · ' + f1(s.attributes.current_temperature) + '°' : '');
+          icon = I.therm; active = s.state !== 'off';
+        } else if (dom === 'vacuum') {
+          txt = { cleaning: 'Temizliyor', docked: 'İstasyonda', returning: 'Dönüyor', idle: 'Boşta', paused: 'Duraklatıldı', error: 'Hata' }[s.state] || s.state;
+          icon = I.fan; active = s.state === 'cleaning'; alert = s.state === 'error';
+        } else if (dom === 'water_heater' || dom === 'valve') {
+          txt = { on: 'Açık', off: 'Kapalı', open: 'Açık', closed: 'Kapalı', eco: 'Eko' }[s.state] || s.state; icon = dom === 'valve' ? I.drop : I.flame; active = !['off', 'closed'].includes(s.state);
+        } else if (dom === 'binary_sensor') {
+          if (['connectivity', 'update', 'battery', 'battery_charging', 'problem', 'running', 'power', 'plug', 'tamper', 'light', 'sound', 'vibration'].includes(dc)) continue;
+          if (['door', 'window', 'opening', 'garage_door'].includes(dc)) { txt = on ? 'Açık' : 'Kapalı'; icon = dc === 'window' ? I.window : I.door; active = on; }
+          else if (dc === 'moisture') { txt = on ? 'SU VAR!' : 'Kuru'; icon = I.drop; alert = on; }
+          else if (['motion', 'occupancy', 'presence'].includes(dc)) { txt = on ? 'Hareket var' : 'Hareket yok'; icon = I.wind; active = on; }
+          else if (['smoke', 'gas', 'carbon_monoxide', 'safety', 'heat'].includes(dc)) { txt = on ? 'ALGILANDI!' : 'Normal'; icon = I.smoke; alert = on; }
+          else continue;
+        } else if (dom === 'sensor') {
+          if (!['power', 'pm25', 'carbon_dioxide', 'illuminance', 'volatile_organic_compounds', 'aqi', 'temperature', 'humidity'].includes(dc) || !isNum(s.state)) continue;
+          txt = fN(s.state, dc === 'power' ? 0 : 1) + ' ' + (s.attributes.unit_of_measurement || '');
+          icon = dc === 'power' ? I.flash : dc === 'temperature' ? I.therm : dc === 'humidity' ? I.drop : I.wind;
+          active = dc === 'power' && Number(s.state) > 5;
+        } else continue;
+        if (NA.includes(s.state)) { txt = 'Bağlantı yok'; active = false; alert = false; }
+        const name = String(s.attributes.friendly_name || i);
+        out.push({ id: i, name, txt, icon, act, active, alert, order: act ? 0 : dom === 'sensor' ? 2 : 1 });
+      }
+      return out.sort((a, b) => a.order - b.order);
+    }
+    _cRoomDevices(d, items) {
+      if (!items.length) return '';
+      return `<div class="card" style="gap:10px"><div class="lbl"><span>Cihazlar</span><span>${items.length}</span></div><div class="list">${items.slice(0, 16).map((x) => {
+        const c = x.alert ? '#FF5252' : x.active ? '#2EE59D' : '#4A5160';
+        return `<button class="li" data-a="${x.act || 'more'}" data-id="${x.id}">${svg(x.icon, x.active ? '#E8EAED' : '#8A93A3', 17)}<span class="n">${esc(x.name)}</span>
+          <span class="v" style="${x.alert ? 'color:#FF8A8A' : ''}">${esc(x.txt)}</span><span class="led" style="width:9px;height:9px;background:${c};box-shadow:${x.active || x.alert ? '0 0 8px ' + c : 'none'}"></span></button>`;
+      }).join('')}</div></div>`;
     }
 
     // ───────────── sayfalar ─────────────
@@ -964,15 +1137,16 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
 
     _cRooms(d) {
       const S = d.S;
-      if (!d.rooms.length) return '';
-      const temps = d.rooms.map((r) => r.temp && S[r.temp] && isNum(S[r.temp].state) ? Number(S[r.temp].state) : r.clim && S[r.clim] && isNum(S[r.clim].attributes.current_temperature) ? Number(S[r.clim].attributes.current_temperature) : null);
+      const rooms = d.rooms.filter((r) => r.temp || r.clim || r.hum || r.lights.length);
+      if (!rooms.length) return '';
+      const temps = rooms.map((r) => r.temp && S[r.temp] && isNum(S[r.temp].state) ? Number(S[r.temp].state) : r.clim && S[r.clim] && isNum(S[r.clim].attributes.current_temperature) ? Number(S[r.clim].attributes.current_temperature) : null);
       const valid = temps.filter((t) => t != null);
       const avg = valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
       const w = d.weather && S[d.weather];
       return `<div class="card"><div class="lbl"><span>Oda iklimi</span><span style="display:flex;gap:6px">
           ${w && isNum(w.attributes.temperature) ? `<span class="pill" style="background:rgba(255,159,67,.16);color:#FFB36B">Dış ${f1(w.attributes.temperature)}°</span>` : ''}
           ${avg != null ? `<span class="pill" style="background:rgba(255,82,82,.16);color:#FF8A8A">İç ${f1(avg)}°</span>` : ''}</span></div>
-        <div class="rooms">${d.rooms.map((r, n) => {
+        <div class="rooms">${rooms.map((r, n) => {
           const t = temps[n];
           const [bg, fg] = roomColor(t);
           const hum = r.hum && S[r.hum] && isNum(S[r.hum].state) ? Math.round(Number(S[r.hum].state)) : null;
@@ -1262,9 +1436,9 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         <div class="dims">${all.map((i) => this._dimmer(d, i)).join('')}</div></div>`;
     }
 
-    _cCovers(d, limit) {
+    _cCovers(d, limit, list) {
       const S = d.S;
-      const cs = d.covers.filter((i) => S[i] && S[i].state !== 'unavailable').slice(0, limit);
+      const cs = (list || d.covers).filter((i) => S[i] && S[i].state !== 'unavailable').slice(0, limit);
       if (!cs.length) return '';
       return `<div class="card" style="gap:10px"><div class="lbl"><span>Perdeler</span><span>${cs.length}</span></div><div class="covers">${cs.map((i) => {
         const s = S[i], p = s.attributes.current_position;
