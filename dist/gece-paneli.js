@@ -7,7 +7,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2.1.0';
+  const VERSION = '2.1.1';
 
   // ───────────────────────── yardımcılar ─────────────────────────
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -998,7 +998,8 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         case 'todo-clear': this._call('todo', 'remove_completed_items', { entity_id: d.todo }); return;
         case 'room-go': this._swipe(Number(v)); return;
         case 'nav':
-          if (v.startsWith('oda:')) this._page = v; else this._sec = v;
+          // oda değişince Genel sekmesiyle açılır
+          if (v.startsWith('oda:')) { this._page = v; this._sec = 'genel'; } else this._sec = v;
           if (v.startsWith('oda:')) { this._lastRoom = v.slice(4); try { localStorage.setItem('gece-paneli-oda', this._lastRoom); } catch (x) { /* */ } }
           this._render(); this._toTop(); break;
         case 'menu': this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true })); break;
@@ -1097,7 +1098,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       if (!p.startsWith('oda:') || d.rooms.length < 2) return;
       const i = d.rooms.findIndex((r) => 'oda:' + r.id === p);
       const r = d.rooms[(i + dir + d.rooms.length) % d.rooms.length];
-      this._page = 'oda:' + r.id; this._lastRoom = r.id;
+      this._page = 'oda:' + r.id; this._lastRoom = r.id; this._sec = 'genel';
       try { localStorage.setItem('gece-paneli-oda', r.id); } catch (x) { /* */ }
       this._render();
       const m = this._main; m.classList.remove('swl', 'swr'); void m.offsetWidth; m.classList.add(dir > 0 ? 'swl' : 'swr');
