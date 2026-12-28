@@ -7,7 +7,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2.3.2';
+  const VERSION = '2.4.0';
 
   // ───────────────────────── yardımcılar ─────────────────────────
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -893,7 +893,9 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
           covers: inA.filter((i) => i.startsWith('cover.')),
           all: inA
         };
-      }).filter((r) => r.temp || r.clim || r.hum || r.all.some((i) => ROOM_DOMAINS.includes(i.slice(0, i.indexOf('.')))));
+      });
+      // cihazsız alanlar da menüde görünür; açılışta ve "Eve geldim"de cihazı olan ilk oda kullanılır
+      rooms.forEach((r) => { r.empty = !(r.temp || r.clim || r.hum || r.all.some((i) => ROOM_DOMAINS.includes(i.slice(0, i.indexOf('.'))))); });
       if (!Array.isArray(cfg.rooms)) rooms.sort((a, b) => roomPrio(a.name) - roomPrio(b.name));
       const roomsAll = rooms.slice();
       const hidden = this._set().gizli || [];
@@ -1177,7 +1179,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
           if (playing.length) this._call('media_player', 'media_pause', { entity_id: playing });
           done(); arm('armed_away');
         } else if (key === 'gelis') {
-          const r0 = d.rooms[0];
+          const r0 = d.rooms.find((x) => !x.empty);
           if (r0 && r0.lights.length) this._call('light', 'turn_on', { entity_id: r0.lights });
           done();
           if (al && al.state !== 'disarmed') this._alarm(d.alarm, 'disarmed');
@@ -1462,7 +1464,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       if (!d.rooms.length) return NAV.some((n) => n[0] === this._sec) ? this._sec : 'genel';
       if (p && p.startsWith('oda:') && hasRoom(p.slice(4))) return p;
       // açılış: son seçilen oda, yoksa ilk oda (salon önce sıralanır)
-      const id = hasRoom(this._lastRoom) ? this._lastRoom : d.rooms[0] && d.rooms[0].id;
+      const id = hasRoom(this._lastRoom) ? this._lastRoom : (d.rooms.find((r) => !r.empty) || d.rooms[0]).id;
       if (id) { this._page = 'oda:' + id; return this._page; }
       return 'genel';
     }
@@ -1520,6 +1522,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       const vacs = d.vacuums.filter((v) => d.areaOf(v) === r.id);
       if (sec && sec !== 'genel') return this._p_odaSec(d, r, sec, head, { t, hum, devs, apps, vacs });
       const cards = [];
+      if (r.empty) cards.push(['bos', `<div class="card"><div class="lbl"><span>${esc(r.name)}</span><span>Cihaz yok</span></div><div class="empty">Bu odaya henüz cihaz eklenmedi. Eklemek için Home Assistant'ta cihazı açıp <b>Alan</b> olarak ${esc(r.name)} seçin.</div></div>`]);
       cards.push(['rcl', this._cRoomClim(d, r, t, hum)]);
       cards.push(['rtn', this._cRoutines(d)]);
       cards.push(['ar-isik', this._cArea(d, 'Işıklar', r.lights, [])]);
