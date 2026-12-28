@@ -87,7 +87,7 @@ Kurmadan önce nasıl görüneceğini görmek isterseniz GitHub sayfasından **C
        url_path: gece-paneli
        sidebar_title: Gece Paneli
        sidebar_icon: mdi:view-dashboard-variant
-       module_url: /local/gece-paneli/gece-paneli.js?v=1.3.0
+       module_url: /local/gece-paneli/gece-paneli.js?v=2.0.0
        config:
          title: Evim
          price: 2.6
@@ -182,7 +182,7 @@ Bu yolda dosya taşımazsınız; Home Assistant dosyayı GitHub'dan kendisi indi
 A3 ve A4 adımlarının aynısı, tek farkla: `module_url` satırı şöyle olmalı.
 
 ```yaml
-    module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=1.3.0
+    module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=2.0.0
 ```
 
 `configuration.yaml` dosyasını düzenlemek için File editor'a ihtiyacınız var (A1).
@@ -215,7 +215,7 @@ Panel odaları Home Assistant'taki **Alanlar** üzerinden bulur.
 ## Güncelleme (ileride yeni sürüm verdiğimde)
 
 1. Yeni `gece-paneli.js` dosyasını aynı yere yükleyin; eskisinin üzerine yazsın.
-2. `configuration.yaml` içindeki `?v=1.3.0` kısmını yeni sürüm numarasıyla değiştirin, ör. `?v=1.3.0`.
+2. `configuration.yaml` içindeki `?v=2.0.0` kısmını yeni sürüm numarasıyla değiştirin, ör. `?v=2.0.1`.
 3. Home Assistant'ı yeniden başlatın.
 
 Sürüm numarasını değiştirmezseniz tarayıcı ve telefon eski sürümü göstermeye devam edebilir.

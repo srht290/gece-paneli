@@ -4,6 +4,18 @@ Home Assistant'ın içinde çalışan, koyu renkli tam ekran bir panel. Bilgisay
 
 ![11 inç tablet, yatay](onizleme/tablet-11inc-yatay-4-oda.png)
 
+<details><summary>Diğer ekranlar: genel sayfa, gündüz teması, kapı zili, acil durum, renk seçici, ayarlar, ekran koruyucu</summary>
+
+![Genel sayfa](onizleme/tablet-genel.png)
+![Gündüz teması](onizleme/tablet-gunduz.png)
+![Kapı zili](onizleme/tablet-kapi-zili.png)
+![Acil durum](onizleme/tablet-acil-durum.png)
+![Renk seçici](onizleme/tablet-renk-secici.png)
+![Ayarlar](onizleme/tablet-ayarlar.png)
+![Ekran koruyucu](onizleme/tablet-ekran-koruyucu.png)
+
+</details>
+
 **Cihazlarınızı kendisi bulur.** Varlık adı yazmanız gerekmez. Home Assistant'a yeni bir cihaz eklediğinizde panelde kendiliğinden görünür.
 
 | Dosya / klasör | Ne işe yarar |
@@ -18,6 +30,18 @@ Home Assistant'ın içinde çalışan, koyu renkli tam ekran bir panel. Bilgisay
 | Paneldeki bölüm | Home Assistant'ta nereden geliyor |
 |---|---|
 | **Oda menüsü** (üst bar) | **Alanlar**. Her oda ikonuyla üst barda durur; dokununca o odanın termostatı, ışıkları, perdeleri, cihazları, kamerası ve hoparlörü açılır. Panel açılınca en son seçilen oda (ilk seferde Salon) gelir. Sıra: Salon, Mutfak, Banyo, Yatak odası, sonra diğerleri. |
+| **Oda sahneleri** | Alanı o oda olan ya da adında oda adı geçen `scene.` varlıkları (ör. "Salon Film"). Oda başlığında düğme olarak çıkar; en son çalıştırılan yanar. |
+| **Senaryolar** | Evden çıkıyorum, Eve geldim, İyi geceler, Film modu. Adı buna benzeyen bir `script.` ya da `scene.` varsa onu çalıştırır (ör. "İyi geceler" betiği). Yoksa hazır davranışı uygular: ışıkları kapatır, müziği durdurur, alarmı kurar, kapıları kilitler. Alarm kuran hazır senaryolar önce onay ister. |
+| **24 saatlik sıcaklık grafiği** | Odanın sıcaklık sensörünün (yoksa termostatın) son 24 saati; Home Assistant'ın kayıt geçmişinden |
+| **Ev aletleri** | Cihaz adında bulaşık, çamaşır, kurutma veya fırın geçen cihazlar. Durum, kalan süre ve ilerleme sensörleri (Home Connect, SmartThings, LG ThinQ, Miele vb.) okunur. Akıllı prize takılı makinelerde güç sensörüne bakılır. |
+| **Robot süpürge** | `vacuum.` varlıkları: başlat/durdur, istasyona gönder, bul, emiş gücü. Adında "süpür" ve oda adı geçen betikler oda düğmesi olarak çıkar. |
+| **Saatlik hava + yağmur uyarısı** | Hava durumu servisinin saatlik tahmini. 12 saat içinde yağmur/kar varsa "Saat 16:00 civarı yağmur bekleniyor" uyarısı |
+| **Takvim + çöp günü** | `calendar.` varlıkları, önümüzdeki 7 gün. Adında çöp, geri dönüşüm, atık, kağıt, plastik geçen etkinlik 2 gün içindeyse üstte yeşil uyarı çıkar. |
+| **Alışveriş listesi** | Adında alışveriş/shopping geçen `todo.` listesi (Home Assistant'ın hazır alışveriş listesi). Ekleme, işaretleme, alınanları temizleme. |
+| **Haftalık enerji** | Enerji panosunun günlük toplamları; son 7 gün çubuk grafik, geçen haftayla karşılaştırma |
+| **İnternet hızı** | Speedtest.net entegrasyonu; üst barda 24 saatlik mini grafik, Sistem sayfasında indirme/yükleme/ping |
+| **Kapı zili penceresi** | `event.` (zil türü) ya da adında zil/doorbell geçen sensör. Çalınca kapı kamerası tam ekran açılır: kapıyı aç, büyüt, 30 dk sessize al. 60 saniye sonra kendi kapanır. |
+| **Acil durum ekranı** | Su kaçağı, duman, gaz, karbonmonoksit sensörleri ya da çalan alarm. Kırmızı tam ekran uyarı, ne yapılacağı, "Alarmı sustur" ve (su vanası varsa) "Vanayı kapat". |
 | **Oda kutuları** | **Alanlar** (Ayarlar > Alanlar ve bölgeler). Her alanın sıcaklık sensörü, nemi ve ışıkları otomatik eşleşir. Kutuya dokunmak o odanın ışıklarını açar/kapatır. |
 | **Saat ve hava durumu** | İlk `weather.` varlığı; 5 günlük tahmin |
 | **Güneş yayı** | `sun.sun` (Home Assistant'ta hazır gelir) |
@@ -46,7 +70,7 @@ Gizlediğiniz varlıklar ve tanılama varlıkları ana ekranlarda gösterilmez. 
 3. Listede **Gece Paneli**'ni bulun ve **İndir**'e basın.
 4. `configuration.yaml` dosyasına aşağıdaki bloğu ekleyin. Bu yolda `module_url` şöyle olmalı:
    ```yaml
-   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=1.3.0
+   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=2.0.0
    ```
 5. Home Assistant'ı yeniden başlatın.
 
@@ -72,7 +96,7 @@ panel_custom:
     url_path: gece-paneli
     sidebar_title: Gece Paneli
     sidebar_icon: mdi:view-dashboard-variant
-    module_url: /local/gece-paneli/gece-paneli.js?v=1.3.0
+    module_url: /local/gece-paneli/gece-paneli.js?v=2.0.0
     config:
       price: 2.6          # isteğe bağlı: kWh fiyatı (₺), maliyet hesabı için
 ```
@@ -107,8 +131,37 @@ Hepsi `config:` altına yazılır. Hiçbirini yazmasanız da panel çalışır.
 | `camera_stream` | `false` | Canlı akış yerine 10 saniyede bir güncellenen resim (zayıf tabletler için) |
 | `weather`, `alarm`, `internet` | varlık | Birden fazla varsa hangisi kullanılsın |
 | `exclude` | liste | Hiç gösterilmeyecek varlıklar |
+| `theme` | `gece` / `gunduz` / `oto` | Başlangıç teması (ayarlar ekranından değiştirilebilir) |
+| `accent` | `"#2EE59D"` | Başlangıç vurgu rengi |
+| `screensaver` | `5` | Ekran koruyucu süresi (dakika, 0 = kapalı) |
+| `night_dim`, `swipe`, `doorbell_popup`, `emergency_screen` | `false` | Gece karartma, kaydırma, zil penceresi, acil durum ekranı (varsayılan açık) |
+| `doorbell` | `event.kapi_zili` | Kapı zili otomatik bulunmazsa |
+| `doorbell_camera`, `door_lock` | varlık | Zil penceresindeki kamera ve "Kapıyı aç" kilidi |
+| `routines` | `{cikis: script.evden_cikis, gece: script.iyi_geceler}` | Senaryoların çalıştıracağı betik/sahne (anahtarlar: `cikis`, `gelis`, `gece`, `film`). `false` yazılırsa senaryolar gizlenir. |
+| `shopping_list` | `todo.alisveris` | Hangi yapılacaklar listesi gösterilsin (`false`: gizle) |
+| `calendars` | liste | Gösterilecek takvimler |
+| `trash` | `sensor.cop_gunu` | Çöp günü sensörü (ör. Waste Collection Schedule), takvim yerine |
+| `vacuum` | varlık | Robot süpürge |
+| `vacuum_rooms` | `{Salon: script.supur_salon}` | Süpürgenin oda düğmeleri |
+| `internet_upload`, `internet_ping` | varlık | İnternet kartındaki yükleme ve ping sensörleri |
 
 Güneş paneli ve batarya ayarları yoksa enerji akışının yerinde **en çok tüketen cihazlar** listesi görünür.
+
+## Duvar tableti özellikleri
+
+Sağ üstteki **⚙ (Ayarlar)** düğmesinden YAML yazmadan değiştirilir. Ayarlar **o cihazda** saklanır: tablet ve telefonunuzun ayarları ayrı olabilir.
+
+| Ayar | Ne yapar |
+|---|---|
+| **Tema** | Gece (koyu), Gündüz (açık) ya da Otomatik (gün batımında koyuya geçer) |
+| **Vurgu rengi** | Seçili oda, düğmeler ve logodaki renk. "Her oda kendi renginde" varsayılandır. |
+| **Ekran koruyucu** | Belirtilen süre dokunulmazsa büyük saat, hava durumu, iç sıcaklık, sıradaki etkinlik ve yağmur uyarısı. Ekranda iz kalmasın diye yazılar her dakika hafifçe kayar. |
+| **Gece karartma** | Gün batımından sonra ekran koruyucu siyah zeminde ve kısık açılır |
+| **Kaydırarak oda değiştir** | Oda ekranında sağa/sola kaydırınca sıradaki odaya geçer |
+| **Menüde görünen odalar** | İstemediğiniz odaları üst menüden gizler |
+| **Kapı zili / acil durum** | Pencereleri açar veya kapatır; "Kapı zilini dene" ile görünüşü denenebilir |
+
+**Işık rengi:** renkli bir ışığın yanındaki renk noktasına dokunun ya da ışığa basılı tutun. Renk çemberi, hazır renkler, parlaklık ve beyaz tonu (sıcak/soğuk) açılır.
 
 ## Ekran boyutuna uyum
 
@@ -137,11 +190,11 @@ Panel kendi genişliğini ölçer ve düzenini ona göre kurar:
 
 ## Güncelleme
 
-Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=1.3.0` sayısını değiştirin (ör. `?v=1.3.0`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
+Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.0.0` sayısını değiştirin (ör. `?v=2.0.1`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
 
 ## Home Assistant olmadan denemek
 
-`demo/index.html` dosyasını Chrome veya Edge ile açın. Panel 6 oda, 8 ışık, klima, 4 kamera, alarm ve güneş paneli içeren sahte bir evle çalışır; butonların hepsi denenebilir. Alarm şifresi olarak herhangi bir sayı girebilirsiniz.
+`demo/index.html` dosyasını Chrome veya Edge ile açın. Panel 6 oda, 9 ışık, klima, 4 kamera, alarm, güneş paneli, bulaşık makinesi, robot süpürge, takvim ve alışveriş listesi içeren sahte bir evle çalışır; butonların hepsi denenebilir. Sol alttaki **Deneme** çubuğuyla kapı zilini çaldırabilir, su kaçağı uyarısını ve ekran koruyucuyu görebilirsiniz. Alarm şifresi olarak herhangi bir sayı girebilirsiniz.
 
 ## Sorun giderme
 
@@ -151,4 +204,7 @@ Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=1.3.0`
 | Panel boş / "Custom element not found" | Dosya yolu `/config/www/gece-paneli/gece-paneli.js` mi? Tarayıcıda `http://ADRES:8123/local/gece-paneli/gece-paneli.js` açılıyor mu? |
 | Oda kutuları görünmüyor | Cihazları alanlara atayın |
 | Enerji kartında bugünkü değerler yok | Ayarlar > Paneller > Enerji'yi yapılandırın |
+| Grafikler boş | Sensörün geçmişi kaydediliyor olmalı (recorder). Yeni eklenen sensörlerde grafik birkaç saat sonra dolar. |
+| Kapı zili penceresi açılmıyor | Ayarlar > Uyarılar'da zil bulunmuş mu bakın; bulunmadıysa `doorbell: event.xxx` yazın |
+| Ekran koruyucu açılmıyor | Ayarlar > Ekran'dan süre seçin (varsayılan kapalı). Ayarlar her cihazda ayrıdır. |
 | Kamera siyah | Kamerayı Home Assistant'ın kendi kartında deneyin. Akış ağır geliyorsa `camera_stream: false` |
