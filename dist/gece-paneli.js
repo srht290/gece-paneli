@@ -7,7 +7,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2.1.1';
+  const VERSION = '2.1.2';
 
   // ───────────────────────── yardımcılar ─────────────────────────
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -243,12 +243,17 @@
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
 button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
 .root{padding:16px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:16px;max-width:2600px;margin:0 auto}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:4px 4px 0;border-bottom:1px solid var(--w06);min-height:52px}
-.rbar{flex:1 1 400px;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none;padding:0 4px}
+/* üst bar: sol (logo) ve sağ (düğmeler) eşit genişlikte, oda menüsü sayfanın tam ortasında */
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px 24px;padding:4px 4px 0;border-bottom:1px solid var(--w06);min-height:52px}
+.top>.brand{grid-column:1;grid-row:1;min-width:0}
+.top>.rbar{grid-column:2;grid-row:1}
+.top>.chips{grid-column:3;grid-row:1;justify-self:end}
+.rbar{min-width:0;display:flex;overflow-x:auto;scrollbar-width:none;padding:0 4px}
 .rbar::-webkit-scrollbar{display:none}
 /* oda şeridi üst bara sığmıyorsa kendi satırına iner (panel ölçer) */
-.top.stack .rbar{order:3;flex:1 0 100%;padding:0}
-.top.stack .brand{flex:1;min-width:0}
+.top.stack{grid-template-columns:minmax(0,1fr) auto}
+.top.stack>.chips{grid-column:2}
+.top.stack>.rbar{grid-column:1/-1;grid-row:2;padding:0}
 .rbar .in{display:flex;gap:clamp(18px,3.2vw,48px);margin:0 auto;flex:none}
 .rtab{flex:none;min-width:68px;padding:6px 4px 0;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--sub)}
 .rtab .ri{position:relative;display:flex;opacity:.7;transition:opacity .2s}
@@ -272,7 +277,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
 .nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
 .nav button{height:40px;padding:0 20px;border-radius:20px;font-size:14px;font-weight:600;letter-spacing:.04em;border:1.5px solid var(--c);box-shadow:0 0 12px var(--g);transition:background .2s}
 .nav button.on{background:var(--b);box-shadow:0 0 16px var(--c)}
-.chips{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.chips{display:flex;gap:10px;align-items:center;flex-wrap:nowrap}
 .chip{height:36px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--w07);display:flex;align-items:center;gap:8px;font-size:13px;color:var(--tx2);position:relative;white-space:nowrap}
 .badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#FF5252;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 8px #FF5252}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
@@ -506,7 +511,6 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
   .grid,.col{gap:12px}
   .card{padding:14px 14px;border-radius:20px}
   .top{gap:10px 12px;padding:0}
-  .brand{flex:1;min-width:0}
   .rbar .in{gap:22px}
   .rhead .rn{font-size:24px}
   .nav{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:10px -2px 0}
@@ -1277,7 +1281,8 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       const top = this.shadowRoot.querySelector('.top'), in_ = top && top.querySelector('.rbar .in');
       if (!in_) return;
       const b = top.querySelector('.brand'), c = top.querySelector('.chips');
-      const need = (b ? b.offsetWidth : 0) + (c ? c.offsetWidth : 0) + in_.scrollWidth + 24 * 2 + 16;
+      // menü ortada kalsın diye iki yan eşit genişlikte: geniş olan yan iki kez sayılır
+      const need = 2 * Math.max(b ? b.scrollWidth : 0, c ? c.scrollWidth : 0) + in_.scrollWidth + 24 * 2 + 16;
       const w = top.clientWidth;
       if (!w) return;
       top.classList.toggle('stack', need > w);
