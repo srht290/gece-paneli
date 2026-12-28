@@ -72,7 +72,7 @@ Gizlediğiniz varlıklar ve tanılama varlıkları ana ekranlarda gösterilmez. 
 3. Listede **Gece Paneli**'ni bulun ve **İndir**'e basın.
 4. `configuration.yaml` dosyasına aşağıdaki bloğu ekleyin. Bu yolda `module_url` şöyle olmalı:
    ```yaml
-   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=2.1.2
+   module_url: /hacsfiles/gece-paneli/gece-paneli.js?v=2.1.3
    ```
 5. Home Assistant'ı yeniden başlatın.
 
@@ -98,7 +98,7 @@ panel_custom:
     url_path: gece-paneli
     sidebar_title: Gece Paneli
     sidebar_icon: mdi:view-dashboard-variant
-    module_url: /local/gece-paneli/gece-paneli.js?v=2.1.2
+    module_url: /local/gece-paneli/gece-paneli.js?v=2.1.3
     config:
       price: 2.6          # isteğe bağlı: kWh fiyatı (₺), maliyet hesabı için
 ```
@@ -192,7 +192,7 @@ Panel kendi genişliğini ölçer ve düzenini ona göre kurar:
 
 ## Güncelleme
 
-Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.1.2` sayısını değiştirin (ör. `?v=2.1.3`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
+Yeni bir `gece-paneli.js` kopyaladığınızda `module_url` sonundaki `?v=2.1.3` sayısını değiştirin (ör. `?v=2.1.4`) ve yeniden başlatın. Yoksa tarayıcı eski sürümü önbellekten açabilir.
 
 ## Home Assistant olmadan denemek
 

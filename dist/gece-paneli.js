@@ -7,7 +7,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2.1.2';
+  const VERSION = '2.1.3';
 
   // ───────────────────────── yardımcılar ─────────────────────────
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -245,7 +245,18 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
 .root{padding:16px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:16px;max-width:2600px;margin:0 auto}
 /* üst bar: sol (logo) ve sağ (düğmeler) eşit genişlikte, oda menüsü sayfanın tam ortasında */
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px 24px;padding:4px 4px 0;border-bottom:1px solid var(--w06);min-height:52px}
-.top>.brand{grid-column:1;grid-row:1;min-width:0}
+.top>.brand{grid-column:1;grid-row:1;min-width:0;justify-self:start}
+/* sıkışık üst bar: 1. kademe kısa yazılar, 2. kademe sadece simgeler */
+.chip .ts{display:none}
+.top.c1 .chip .tl,.top.c1 .chip .spark,.top.c1 .chip .unit{display:none}
+.top.c1 .chip .ts{display:inline}
+.top.c1 .rbar .in{gap:26px}
+.top.c2{column-gap:16px}
+.top.c2 .chip.tx{width:36px;padding:0;justify-content:center}
+.top.c2 .chip .ct{display:none}
+.top.c2 .chips{gap:8px}
+.top.c2 .rbar .in{gap:16px}
+.top.c2 .rtab{min-width:58px}
 .top>.rbar{grid-column:2;grid-row:1}
 .top>.chips{grid-column:3;grid-row:1;justify-self:end}
 .rbar{min-width:0;display:flex;overflow-x:auto;scrollbar-width:none;padding:0 4px}
@@ -266,7 +277,7 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
 .rtab .dot{position:absolute;top:-2px;right:-8px;width:8px;height:8px;border-radius:4px;background:#FFC107;box-shadow:0 0 6px #FFC107}
 .rhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 4px 16px}
 .rhead .rn{font-family:'Barlow Semi Condensed',sans-serif;font-size:30px;font-weight:700;letter-spacing:.06em}
-.rhead .rc{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.rhead .rc{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 280px}
 .rhead .rc span{height:30px;padding:0 12px;border-radius:15px;display:flex;align-items:center;font-size:13px;font-weight:600}
 .rbtn{height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #FFC107;color:var(--amb);box-shadow:0 0 12px rgba(255,193,7,.25);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
 .brand{display:flex;align-items:center;gap:12px}
@@ -1281,11 +1292,19 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
       const top = this.shadowRoot.querySelector('.top'), in_ = top && top.querySelector('.rbar .in');
       if (!in_) return;
       const b = top.querySelector('.brand'), c = top.querySelector('.chips');
-      // menü ortada kalsın diye iki yan eşit genişlikte: geniş olan yan iki kez sayılır
-      const need = 2 * Math.max(b ? b.scrollWidth : 0, c ? c.scrollWidth : 0) + in_.scrollWidth + 24 * 2 + 16;
       const w = top.clientWidth;
       if (!w) return;
-      top.classList.toggle('stack', need > w);
+      // menü ortada kalsın diye iki yan eşit genişlikte: geniş olan yan iki kez sayılır.
+      // Sığmazsa önce sağdaki düğmeler ve oda aralıkları küçülür (c1, c2); o da yetmezse menü alt satıra iner.
+      const fits = () => 2 * Math.max(b ? b.offsetWidth : 0, c ? c.offsetWidth : 0) + in_.scrollWidth + (top.classList.contains('c2') ? 16 : 24) * 2 + 16 <= w;
+      top.classList.remove('stack', 'c1', 'c2');
+      if (fits()) return;
+      top.classList.add('c1');
+      if (fits()) return;
+      top.classList.add('c2');
+      if (fits()) return;
+      top.classList.remove('c1', 'c2');
+      top.classList.add('stack');
     }
 
     // İlk çizimden sonra kartların gerçek yüksekliğini ölçüp sütunları bir kez yeniden dengeler
@@ -1390,8 +1409,8 @@ button:focus-visible{outline:2px solid #4F8CFF;outline-offset:2px}
         </div>
         ${this._roomStrip(d)}
         <div class="chips">
-          ${alarm ? `<button class="chip" data-a="nav" data-v="guvenlik"><span class="led" style="background:${aCol};box-shadow:0 0 8px ${aCol}"></span>${trig ? 'ALARM!' : armed ? 'Alarm kurulu' : 'Alarm kapalı'}</button>` : ''}
-          ${net && isNum(net.state) ? `<button class="chip hide-s" data-a="nav" data-v="sistem" aria-label="İnternet hızı">${svg(I.wifi, '#26C6DA', 16, 2.2)}${f0(net.state)} ${esc(net.attributes.unit_of_measurement || '')}${this._spark(d.internet)}</button>` : ''}
+          ${alarm ? `<button class="chip tx" data-a="nav" data-v="guvenlik" aria-label="${trig ? 'Alarm çalıyor' : armed ? 'Alarm kurulu' : 'Alarm kapalı'}"><span class="led" style="background:${aCol};box-shadow:0 0 8px ${aCol}"></span><span class="ct"><span class="tl">${trig ? 'ALARM!' : armed ? 'Alarm kurulu' : 'Alarm kapalı'}</span><span class="ts">${trig ? 'ALARM!' : armed ? 'Kurulu' : 'Kapalı'}</span></span></button>` : ''}
+          ${net && isNum(net.state) ? `<button class="chip tx hide-s" data-a="nav" data-v="sistem" aria-label="İnternet hızı ${f0(net.state)} ${esc(net.attributes.unit_of_measurement || '')}">${svg(I.wifi, '#26C6DA', 16, 2.2)}<span class="ct">${f0(net.state)}<span class="unit"> ${esc(net.attributes.unit_of_measurement || '')}</span></span>${this._spark(d.internet)}</button>` : ''}
           <button class="chip" data-a="settings" aria-label="Ayarlar" style="width:36px;padding:0;justify-content:center">${svg(I.gear, 'var(--tx2)', 18)}</button>
           <button class="chip" data-a="nav" data-v="sistem" aria-label="Uyarılar" style="width:36px;padding:0;justify-content:center">${svg(I.bell, 'var(--tx2)', 18)}${warn ? `<span class="badge">${warn}</span>` : ''}</button>
         </div>
