@@ -99,6 +99,7 @@
     add('scene.salon_misafir', iso(5000), { friendly_name: 'Salon Misafir' }, 'salon');
     add('event.kapi_zili', iso(600), { friendly_name: 'Kapı zili', device_class: 'doorbell', event_types: ['ring'] }, null);
     add('valve.ana_vana', 'open', { friendly_name: 'Ana su vanası' }, null);
+    add('siren.ev_sireni', 'off', { friendly_name: 'Ev sireni' }, null);
     add('calendar.ev', 'off', { friendly_name: 'Ev takvimi' }, null);
     const todo = [{ uid: 't1', summary: 'Süt', status: 'needs_action' }, { uid: 't2', summary: 'Ekmek', status: 'needs_action' }, { uid: 't3', summary: 'Yumurta', status: 'needs_action' }, { uid: 't4', summary: 'Domates', status: 'needs_action' }, { uid: 't5', summary: 'Peynir', status: 'completed' }];
     add('todo.alisveris_listesi', 4, { friendly_name: 'Alışveriş listesi' }, null);
@@ -127,6 +128,7 @@
         if (service === 'toggle') set(id, s.state === 'on' ? 'off' : 'on', d === 'light' ? { brightness: s.state === 'on' ? null : 200 } : {});
         else if (domain === 'light' && service === 'turn_on') set(id, 'on', Object.assign({ brightness: data.brightness_pct != null ? Math.round(data.brightness_pct * 2.55) : (s.attributes.brightness || 200) }, data.hs_color ? { hs_color: data.hs_color, color_temp_kelvin: null } : {}, data.color_temp_kelvin ? { color_temp_kelvin: data.color_temp_kelvin, hs_color: null } : {}));
         else if (domain === 'vacuum') set(id, { start: 'cleaning', pause: 'paused', return_to_base: 'returning', stop: 'idle' }[service] || null, service === 'set_fan_speed' ? { fan_speed: data.fan_speed } : {});
+        else if (domain === 'siren') set(id, service === 'turn_on' ? 'on' : 'off');
         else if (domain === 'valve') set(id, service === 'close_valve' ? 'closed' : 'open');
         else if (domain === 'media_player' && service === 'media_pause') set(id, 'paused');
         else if (domain === 'todo') { if (service === 'add_item') todo.unshift({ uid: 't' + Date.now(), summary: data.item, status: 'needs_action' }); else if (service === 'update_item') { const t = todo.find((x) => x.uid === data.item || x.summary === data.item); if (t) t.status = data.status; } else if (service === 'remove_completed_items') { for (let i = todo.length - 1; i >= 0; i--) if (todo[i].status === 'completed') todo.splice(i, 1); } todoSync(); }
